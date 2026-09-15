@@ -1,0 +1,48 @@
+import 'dart:io';
+
+import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+
+import '../daos/cart_dao.dart';
+import '../daos/catalog_dao.dart';
+import '../daos/reminders_dao.dart';
+import '../daos/sync_metadata_dao.dart';
+import 'tables/cart_items_table.dart';
+import 'tables/groups_table.dart';
+import 'tables/products_table.dart';
+import 'tables/reminders_table.dart';
+import 'tables/subgroups_table.dart';
+import 'tables/sync_metadata_table.dart';
+
+part 'app_database.g.dart';
+
+/// Banco de dados local (SQLite via Drift) usado como fonte única de
+/// verdade para a UI. Todo dado que chega do serviço remoto (mock hoje,
+/// real no futuro) é gravado aqui, e a UI sempre lê a partir do banco.
+@DriftDatabase(
+  tables: [
+    GroupsTable,
+    SubgroupsTable,
+    ProductsTable,
+    CartItemsTable,
+    RemindersTable,
+    SyncMetadataTable,
+  ],
+  daos: [CatalogDao, CartDao, RemindersDao, SyncMetadataDao],
+)
+class AppDatabase extends _$AppDatabase {
+  AppDatabase() : super(_openConnection());
+
+  @override
+  int get schemaVersion => 1;
+
+  static QueryExecutor _openConnection() {
+    return LazyDatabase(() async {
+      final dbFolder = await getApplicationDocumentsDirectory();
+      final file = File(p.join(dbFolder.path, 'app_b2b_teste.sqlite'));
+      return NativeDatabase.createInBackground(file);
+    });
+  }
+}

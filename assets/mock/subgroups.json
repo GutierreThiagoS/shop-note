@@ -1,0 +1,12 @@
+[
+  {"id": "sg1", "groupId": "g1", "name": "Refrigerantes", "sortOrder": 1},
+  {"id": "sg2", "groupId": "g1", "name": "Águas", "sortOrder": 2},
+  {"id": "sg3", "groupId": "g1", "name": "Sucos", "sortOrder": 3},
+  {"id": "sg4", "groupId": "g2", "name": "Grãos e Cereais", "sortOrder": 1},
+  {"id": "sg5", "groupId": "g2", "name": "Massas", "sortOrder": 2},
+  {"id": "sg6", "groupId": "g2", "name": "Óleos e Azeites", "sortOrder": 3},
+  {"id": "sg7", "groupId": "g3", "name": "Detergentes", "sortOrder": 1},
+  {"id": "sg8", "groupId": "g3", "name": "Desinfetantes", "sortOrder": 2},
+  {"id": "sg9", "groupId": "g4", "name": "Sabonetes", "sortOrder": 1},
+  {"id": "sg10", "groupId": "g4", "name": "Shampoos", "sortOrder": 2}
+]

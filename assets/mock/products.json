@@ -1,0 +1,17 @@
+[
+  {"id": "p1", "groupId": "g1", "subgroupId": "sg1", "sku": "COL-2L", "name": "Refrigerante Cola 2L", "description": "Caixa com 6 unidades de 2 litros.", "price": 8.90, "unit": "UN", "stock": 120, "imageUrl": null},
+  {"id": "p2", "groupId": "g1", "subgroupId": "sg1", "sku": "GUA-2L", "name": "Refrigerante Guaraná 2L", "description": "Caixa com 6 unidades de 2 litros.", "price": 7.50, "unit": "UN", "stock": 95, "imageUrl": null},
+  {"id": "p3", "groupId": "g1", "subgroupId": "sg2", "sku": "AGU-500", "name": "Água Mineral 500ml", "description": "Fardo com 12 unidades.", "price": 2.10, "unit": "UN", "stock": 300, "imageUrl": null},
+  {"id": "p4", "groupId": "g1", "subgroupId": "sg2", "sku": "AGU-GAS", "name": "Água com Gás 500ml", "description": "Fardo com 12 unidades.", "price": 2.60, "unit": "UN", "stock": 150, "imageUrl": null},
+  {"id": "p5", "groupId": "g1", "subgroupId": "sg3", "sku": "SUC-LAR", "name": "Suco de Laranja 1L", "description": "Caixa com 12 unidades.", "price": 6.30, "unit": "UN", "stock": 80, "imageUrl": null},
+  {"id": "p6", "groupId": "g2", "subgroupId": "sg4", "sku": "ARR-5KG", "name": "Arroz Tipo 1 5kg", "description": "Pacote de 5kg.", "price": 24.90, "unit": "UN", "stock": 60, "imageUrl": null},
+  {"id": "p7", "groupId": "g2", "subgroupId": "sg4", "sku": "FEI-1KG", "name": "Feijão Carioca 1kg", "description": "Pacote de 1kg.", "price": 7.80, "unit": "UN", "stock": 140, "imageUrl": null},
+  {"id": "p8", "groupId": "g2", "subgroupId": "sg5", "sku": "MAC-500", "name": "Macarrão Espaguete 500g", "description": "Pacote de 500g.", "price": 4.50, "unit": "UN", "stock": 200, "imageUrl": null},
+  {"id": "p9", "groupId": "g2", "subgroupId": "sg6", "sku": "AZE-500", "name": "Azeite de Oliva Extra Virgem 500ml", "description": "Garrafa de vidro 500ml.", "price": 32.90, "unit": "UN", "stock": 40, "imageUrl": null},
+  {"id": "p10", "groupId": "g3", "subgroupId": "sg7", "sku": "DET-500", "name": "Detergente Neutro 500ml", "description": "Caixa com 24 unidades.", "price": 2.30, "unit": "UN", "stock": 250, "imageUrl": null},
+  {"id": "p11", "groupId": "g3", "subgroupId": "sg8", "sku": "DES-1L", "name": "Desinfetante Lavanda 1L", "description": "Caixa com 12 unidades.", "price": 5.90, "unit": "UN", "stock": 90, "imageUrl": null},
+  {"id": "p12", "groupId": "g4", "subgroupId": "sg9", "sku": "SAB-90", "name": "Sabonete em Barra 90g", "description": "Fardo com 12 unidades.", "price": 1.80, "unit": "UN", "stock": 400, "imageUrl": null},
+  {"id": "p13", "groupId": "g4", "subgroupId": "sg10", "sku": "SHA-350", "name": "Shampoo Uso Diário 350ml", "description": "Caixa com 12 unidades.", "price": 12.90, "unit": "UN", "stock": 70, "imageUrl": null},
+  {"id": "p14", "groupId": "g4", "subgroupId": "sg10", "sku": "COND-350", "name": "Condicionador Uso Diário 350ml", "description": "Caixa com 12 unidades.", "price": 13.50, "unit": "UN", "stock": 65, "imageUrl": null},
+  {"id": "p15", "groupId": "g2", "subgroupId": "sg5", "sku": "MAC-PAR", "name": "Macarrão Parafuso 500g", "description": "Pacote de 500g.", "price": 4.30, "unit": "UN", "stock": 0, "imageUrl": null}
+]

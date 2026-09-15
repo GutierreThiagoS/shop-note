@@ -1,0 +1,59 @@
+name: app_b2b_teste
+description: "App B2B em Flutter com catálogo, carrinho, agenda/lembretes e sincronização em segundo plano. Dados mockados por padrão, com camada de serviço real já pronta para ser ligada."
+publish_to: "none"
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+  flutter: ">=3.19.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # UI
+  cupertino_icons: ^1.0.6
+
+  # Gerenciamento de estado
+  flutter_riverpod: ^2.4.9
+
+  # Rotas
+  go_router: ^13.2.0
+
+  # Banco de dados local (SQLite via Drift)
+  drift: ^2.16.0
+  sqlite3_flutter_libs: ^0.5.20
+  path_provider: ^2.1.2
+  path: ^1.9.0
+
+  # Rede (pronto para o serviço real futuro)
+  dio: ^5.4.1
+
+  # Persistência simples (sessão de login, flags, última sincronização)
+  shared_preferences: ^2.2.2
+
+  # Sincronização em segundo plano
+  workmanager: ^0.5.2
+
+  # Notificações locais (lembretes/agenda)
+  flutter_local_notifications: ^17.1.2
+  timezone: ^0.9.2
+
+  # Utilidades
+  intl: ^0.19.0
+  uuid: ^4.3.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.1
+  build_runner: ^2.4.8
+  drift_dev: ^2.16.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/mock/products.json
+    - assets/mock/groups.json
+    - assets/mock/subgroups.json
