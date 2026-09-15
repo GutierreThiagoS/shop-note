@@ -10,19 +10,35 @@ o passo a passo abaixo) e me avisar se algo não compilar.
 ## O que já está funcionando (com dados mockados)
 
 - Login (mock — aceita qualquer usuário/senha não vazios).
-- Ao logar: sincroniza o catálogo (grupos, subgrupos, produtos) a partir de
-  `assets/mock/*.json`, salva tudo no banco local (SQLite via Drift) e agenda
-  a sincronização automática em segundo plano de 1h em 1h (WorkManager).
-- Tela **Início**: status da última sincronização, botão "sincronizar
-  agora", atalhos e próximos lembretes.
-- Tela **Catálogo**: navegação grupo → subgrupo → produtos, busca por nome/
-  código, detalhe do produto, adicionar ao carrinho.
-- Tela **Carrinho**: alterar quantidade, remover item, total, "finalizar
-  pedido" (simulado).
+- Ao logar: sincroniza o catálogo (categorias e produtos — modelo de 2
+  níveis, sem subgrupo) a partir de `assets/mock/*.json`, salva tudo no
+  banco local (SQLite via Drift) e agenda a sincronização automática em
+  segundo plano de 1h em 1h (WorkManager).
+- Tela **Início**: visual com banner de destaque, atalhos para Catálogo/
+  Carrinho/Agenda, carrossel de produtos em destaque e próximos lembretes.
+- Tela **Catálogo**: navegação categoria → produtos (2 níveis), busca por
+  nome/código, detalhe do produto, adicionar ao carrinho, e botão **"Novo
+  produto"** para cadastrar um produto novo (com opção de criar uma
+  categoria nova na hora, digitando o nome) — gravado direto no banco
+  local.
+- Tela **Carrinho**: visual redesenhado com miniatura do produto, alterar
+  quantidade, remover item, subtotal por item, total, "finalizar pedido"
+  (simulado).
 - Tela **Agenda/Lembretes**: criar, editar, concluir e excluir lembretes com
   data/hora, disparando uma notificação local no horário marcado.
-- Tudo (catálogo, carrinho, lembretes) é armazenado no banco local (SQLite),
-  então o app funciona offline depois da primeira sincronização.
+- **Aparência de produto/categoria**: cada produto pode ter várias fotos
+  (tirar com a câmera, escolher da galeria ou colar uma URL), reordenáveis
+  — a primeira é a capa, e todas aparecem em slide no detalhe do produto.
+  Categoria aceita uma única foto. Quando não há foto, dá para escolher um
+  ícone + cor manualmente (tela "Aparência" no detalhe do produto, botão de
+  lápis no card da categoria, ou na própria tela de cadastro). Sem foto e
+  sem ícone escolhido, cai no ícone + cor automáticos (determinísticos pelo
+  nome). Ver `lib/features/catalog/widgets/product_avatar.dart` e os
+  demais arquivos em `lib/features/catalog/widgets/`.
+- Tudo (catálogo, carrinho, lembretes, imagens/ícones escolhidos) é
+  armazenado no banco local (SQLite), então o app funciona offline depois
+  da primeira sincronização. Fotos tiradas/escolhidas ficam salvas na pasta
+  de documentos do próprio app (não na galeria do sistema).
 
 ## Como ligar o serviço real depois
 
@@ -178,7 +194,7 @@ lib/
   features/
     auth/                  Login + controlador de sessão
     home/                  Tela inicial
-    catalog/               Catálogo (grupos/subgrupos/produtos, busca, detalhe)
+    catalog/               Catálogo (categorias/produtos, busca, detalhe, novo produto)
     cart/                  Carrinho
     reminders/             Agenda/lembretes + notificações
   services/
@@ -186,7 +202,7 @@ lib/
     sync/                  Registro da sincronização periódica (WorkManager)
   providers/providers.dart  Wiring central do Riverpod (troque mock->real aqui)
   core/                    Tema, rotas (go_router), constantes
-assets/mock/               JSON mockado de grupos/subgrupos/produtos
+assets/mock/               JSON mockado de categorias/produtos
 ```
 
 ## Decisões técnicas (conforme conversamos)

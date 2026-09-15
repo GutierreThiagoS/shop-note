@@ -1,37 +1,28 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../domain/entities/product.dart';
-import '../../../domain/entities/product_group.dart';
-import '../../../domain/entities/product_subgroup.dart';
+import '../../../domain/entities/product_category.dart';
 import '../../../providers/providers.dart';
 
-final groupsProvider = StreamProvider<List<ProductGroup>>((ref) {
-  return ref.watch(catalogRepositoryProvider).watchGroups();
+final categoriesProvider = StreamProvider<List<ProductCategory>>((ref) {
+  return ref.watch(catalogRepositoryProvider).watchCategories();
 });
 
-final subgroupsProvider = StreamProvider.family<List<ProductSubgroup>, String>(
-  (ref, groupId) {
-    return ref.watch(catalogRepositoryProvider).watchSubgroups(groupId);
-  },
-);
-
 class ProductsQuery {
-  final String? groupId;
-  final String? subgroupId;
+  final String? categoryId;
   final String? search;
 
-  const ProductsQuery({this.groupId, this.subgroupId, this.search});
+  const ProductsQuery({this.categoryId, this.search});
 
   @override
   bool operator ==(Object other) {
     return other is ProductsQuery &&
-        other.groupId == groupId &&
-        other.subgroupId == subgroupId &&
+        other.categoryId == categoryId &&
         other.search == search;
   }
 
   @override
-  int get hashCode => Object.hash(groupId, subgroupId, search);
+  int get hashCode => Object.hash(categoryId, search);
 }
 
 final productsProvider =
@@ -41,11 +32,7 @@ final productsProvider =
     ) {
       return ref
           .watch(catalogRepositoryProvider)
-          .watchProducts(
-            groupId: query.groupId,
-            subgroupId: query.subgroupId,
-            search: query.search,
-          );
+          .watchProducts(categoryId: query.categoryId, search: query.search);
     });
 
 final productByIdProvider = FutureProvider.autoDispose.family<Product?, String>(
@@ -80,3 +67,53 @@ final syncNowControllerProvider =
     StateNotifierProvider<SyncNowController, AsyncValue<void>>((ref) {
       return SyncNowController(ref);
     });
+
+/// Controla o envio do formulário de cadastro de produto novo.
+class AddProductController extends StateNotifier<AsyncValue<void>> {
+  AddProductController(this._ref) : super(const AsyncValue.data(null));
+
+  final Ref _ref;
+
+  Future<bool> submit({
+    required String name,
+    required String sku,
+    required double price,
+    required String unit,
+    required int stock,
+    String? description,
+    String? categoryId,
+    String? newCategoryName,
+    String? iconName,
+    int? iconColorIndex,
+    List<String> images = const [],
+  }) async {
+    state = const AsyncValue.loading();
+    try {
+      await _ref
+          .read(catalogRepositoryProvider)
+          .createProduct(
+            name: name,
+            sku: sku,
+            price: price,
+            unit: unit,
+            stock: stock,
+            description: description,
+            categoryId: categoryId,
+            newCategoryName: newCategoryName,
+            iconName: iconName,
+            iconColorIndex: iconColorIndex,
+            images: images,
+          );
+      state = const AsyncValue.data(null);
+      return true;
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+      return false;
+    }
+  }
+}
+
+final addProductControllerProvider =
+    StateNotifierProvider.autoDispose<AddProductController, AsyncValue<void>>(
+      (ref) => AddProductController(ref),
+    );

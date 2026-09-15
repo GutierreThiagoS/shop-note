@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../domain/entities/product.dart';
+import 'product_avatar.dart';
 
 class ProductCard extends StatelessWidget {
   const ProductCard({
@@ -20,32 +21,60 @@ class ProductCard extends StatelessWidget {
     final priceFormat = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
 
     return Card(
-      child: ListTile(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: InkWell(
         onTap: onTap,
-        leading: CircleAvatar(
-          backgroundColor: Colors.indigo.shade50,
-          child: Text(
-            product.name.isNotEmpty ? product.name[0].toUpperCase() : '?',
-            style: const TextStyle(color: Colors.indigo),
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              ProductAvatar(
+                name: product.name,
+                imagePath: product.coverImage,
+                iconName: product.iconName,
+                iconColorIndex: product.iconColorIndex,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      product.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${product.sku} · ${product.inStock ? 'Em estoque' : 'Sem estoque'}',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: product.inStock
+                            ? Colors.grey.shade600
+                            : Colors.red.shade400,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    priceFormat.format(product.price),
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.add_shopping_cart_outlined),
+                    onPressed: product.inStock ? onAddToCart : null,
+                  ),
+                ],
+              ),
+            ],
           ),
-        ),
-        title: Text(product.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-        subtitle: Text(
-          '${product.sku} · ${product.inStock ? 'Em estoque' : 'Sem estoque'}',
-        ),
-        trailing: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Text(
-              priceFormat.format(product.price),
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            IconButton(
-              icon: const Icon(Icons.add_shopping_cart_outlined),
-              onPressed: product.inStock ? onAddToCart : null,
-            ),
-          ],
         ),
       ),
     );

@@ -1,8 +1,7 @@
 /// Formato de produto conforme retornado pela API (real ou mock).
 class ProductDto {
   final String id;
-  final String groupId;
-  final String subgroupId;
+  final String categoryId;
   final String sku;
   final String name;
   final String? description;
@@ -13,8 +12,7 @@ class ProductDto {
 
   ProductDto({
     required this.id,
-    required this.groupId,
-    required this.subgroupId,
+    required this.categoryId,
     required this.sku,
     required this.name,
     this.description,
@@ -27,8 +25,7 @@ class ProductDto {
   factory ProductDto.fromJson(Map<String, dynamic> json) {
     return ProductDto(
       id: json['id'].toString(),
-      groupId: json['groupId'].toString(),
-      subgroupId: json['subgroupId'].toString(),
+      categoryId: json['categoryId'].toString(),
       sku: json['sku'].toString(),
       name: json['name'] as String,
       description: json['description'] as String?,
@@ -41,8 +38,7 @@ class ProductDto {
 
   Map<String, dynamic> toJson() => {
         'id': id,
-        'groupId': groupId,
-        'subgroupId': subgroupId,
+        'categoryId': categoryId,
         'sku': sku,
         'name': name,
         'description': description,

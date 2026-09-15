@@ -1,8 +1,8 @@
 import 'package:drift/drift.dart' show Value;
+import 'package:uuid/uuid.dart';
 
 import '../../domain/entities/product.dart';
-import '../../domain/entities/product_group.dart';
-import '../../domain/entities/product_subgroup.dart';
+import '../../domain/entities/product_category.dart';
 import '../local/daos/catalog_dao.dart';
 import '../local/daos/sync_metadata_dao.dart';
 import '../local/database/app_database.dart';
@@ -20,35 +20,37 @@ class CatalogRepository {
        _syncMetadataDao = syncMetadataDao,
        _remoteService = remoteService;
 
+  static const _uuid = Uuid();
+
   final CatalogDao _catalogDao;
   final SyncMetadataDao _syncMetadataDao;
   final ProductCatalogRemoteService _remoteService;
 
-  Stream<List<ProductGroup>> watchGroups() {
-    return _catalogDao.watchGroups().map(
-      (rows) => rows.map(_groupFromRow).toList(),
+  Stream<List<ProductCategory>> watchCategories() {
+    return _catalogDao.watchCategories().map(
+      (rows) => rows.map(_categoryFromRow).toList(),
     );
   }
 
-  Stream<List<ProductSubgroup>> watchSubgroups(String groupId) {
+  Stream<List<Product>> watchProducts({String? categoryId, String? search}) {
     return _catalogDao
-        .watchSubgroups(groupId)
-        .map((rows) => rows.map(_subgroupFromRow).toList());
-  }
-
-  Stream<List<Product>> watchProducts({
-    String? groupId,
-    String? subgroupId,
-    String? search,
-  }) {
-    return _catalogDao
-        .watchProducts(groupId: groupId, subgroupId: subgroupId, search: search)
-        .map((rows) => rows.map(_productFromRow).toList());
+        .watchProducts(categoryId: categoryId, search: search)
+        .asyncMap((rows) async {
+          final ids = rows.map((r) => r.id).toList();
+          final imagesMap = await _catalogDao.imagesByProductIds(ids);
+          return rows
+              .map(
+                (r) => _productFromRow(r, images: imagesMap[r.id] ?? const []),
+              )
+              .toList();
+        });
   }
 
   Future<Product?> findProductById(String id) async {
     final row = await _catalogDao.findProductById(id);
-    return row == null ? null : _productFromRow(row);
+    if (row == null) return null;
+    final images = await productImages(id);
+    return _productFromRow(row, images: images);
   }
 
   Stream<DateTime?> watchLastSyncAt() {
@@ -60,29 +62,22 @@ class CatalogRepository {
   /// Busca o catálogo completo no serviço remoto (mock hoje, real quando
   /// ligado) e substitui o cache local. Chamado no login, no botão
   /// "sincronizar agora" e pela sincronização em background de 1h em 1h.
+  ///
+  /// Usa upsert (ver [CatalogDao.replaceCatalog]), então imagens e ícones
+  /// cadastrados manualmente em produtos/categorias já existentes não são
+  /// perdidos a cada sincronização.
   Future<void> syncNow() async {
     try {
       final snapshot = await _remoteService.fetchCatalog();
 
       await _catalogDao.replaceCatalog(
-        groups: snapshot.groups
+        categories: snapshot.categories
             .map(
-              (g) => GroupRowCompanion.insert(
-                id: g.id,
-                name: g.name,
-                imageUrl: Value(g.imageUrl),
-                sortOrder: Value(g.sortOrder),
-              ),
-            )
-            .toList(),
-        subgroups: snapshot.subgroups
-            .map(
-              (s) => SubgroupRowCompanion.insert(
-                id: s.id,
-                groupId: s.groupId,
-                name: s.name,
-                imageUrl: Value(s.imageUrl),
-                sortOrder: Value(s.sortOrder),
+              (c) => CategoryRowCompanion.insert(
+                id: c.id,
+                name: c.name,
+                imageUrl: Value(c.imageUrl),
+                sortOrder: Value(c.sortOrder),
               ),
             )
             .toList(),
@@ -90,8 +85,7 @@ class CatalogRepository {
             .map(
               (p) => ProductRowCompanion.insert(
                 id: p.id,
-                groupId: p.groupId,
-                subgroupId: p.subgroupId,
+                categoryId: p.categoryId,
                 sku: p.sku,
                 name: p.name,
                 description: Value(p.description),
@@ -121,30 +115,169 @@ class CatalogRepository {
     }
   }
 
-  ProductGroup _groupFromRow(GroupRow row) {
-    return ProductGroup(
+  /// Cadastra um produto novo diretamente no banco local (tela "Novo
+  /// produto"). Se [categoryId] for informado, o produto é vinculado a essa
+  /// categoria existente; caso contrário, [newCategoryName] é usado para
+  /// reaproveitar uma categoria já existente com esse nome (comparação sem
+  /// diferenciar maiúsculas/minúsculas) ou criar uma categoria nova.
+  ///
+  /// [images] (opcional) já entra na ordem final desejada — a primeira é a
+  /// capa. [iconName]/[iconColorIndex] (opcionais) são usados como
+  /// aparência alternativa quando não há imagem.
+  ///
+  /// Isto é um recurso local (não sincroniza com o serviço remoto); quando
+  /// o backend real for ligado, o ideal é expor um endpoint de cadastro e
+  /// chamá-lo aqui antes de gravar no banco local.
+  Future<Product> createProduct({
+    required String name,
+    required String sku,
+    required double price,
+    required String unit,
+    required int stock,
+    String? description,
+    String? categoryId,
+    String? newCategoryName,
+    String? iconName,
+    int? iconColorIndex,
+    List<String> images = const [],
+  }) async {
+    assert(
+      categoryId != null ||
+          (newCategoryName != null && newCategoryName.trim().isNotEmpty),
+      'Informe categoryId ou newCategoryName',
+    );
+
+    var resolvedCategoryId = categoryId;
+    if (resolvedCategoryId == null) {
+      final trimmedName = newCategoryName!.trim();
+      final existing = await _catalogDao.findCategoryByName(trimmedName);
+      if (existing != null) {
+        resolvedCategoryId = existing.id;
+      } else {
+        resolvedCategoryId = _uuid.v4();
+        final allCategories = await _catalogDao.allCategories();
+        await _catalogDao.insertCategory(
+          CategoryRowCompanion.insert(
+            id: resolvedCategoryId,
+            name: trimmedName,
+            sortOrder: Value(allCategories.length),
+          ),
+        );
+      }
+    }
+
+    final productId = _uuid.v4();
+    await _catalogDao.insertProduct(
+      ProductRowCompanion.insert(
+        id: productId,
+        categoryId: resolvedCategoryId,
+        sku: sku,
+        name: name,
+        description: Value(description),
+        price: price,
+        unit: Value(unit),
+        stock: Value(stock),
+        iconName: Value(iconName),
+        iconColorIndex: Value(iconColorIndex),
+      ),
+    );
+
+    if (images.isNotEmpty) {
+      await setProductImages(productId, images);
+    }
+
+    return Product(
+      id: productId,
+      categoryId: resolvedCategoryId,
+      sku: sku,
+      name: name,
+      description: description,
+      price: price,
+      unit: unit,
+      stock: stock,
+      images: images,
+      iconName: iconName,
+      iconColorIndex: iconColorIndex,
+    );
+  }
+
+  /// Atualiza a aparência (ícone/cor manual e/ou imagens) de um produto já
+  /// existente. Passe `images` apenas quando quiser substituir a galeria de
+  /// imagens; deixe `null` para não mexer nela.
+  Future<void> updateProductAppearance(
+    String productId, {
+    String? iconName,
+    int? iconColorIndex,
+    List<String>? images,
+  }) async {
+    await _catalogDao.updateProductAppearance(
+      productId,
+      ProductRowCompanion(
+        iconName: Value(iconName),
+        iconColorIndex: Value(iconColorIndex),
+      ),
+    );
+    if (images != null) {
+      await setProductImages(productId, images);
+    }
+  }
+
+  /// Atualiza a aparência (imagem única e/ou ícone/cor manual) de uma
+  /// categoria já existente.
+  Future<void> updateCategoryAppearance(
+    String categoryId, {
+    String? imageUrl,
+    String? iconName,
+    int? iconColorIndex,
+  }) {
+    return _catalogDao.updateCategoryAppearance(
+      categoryId,
+      CategoryRowCompanion(
+        imageUrl: Value(imageUrl),
+        iconName: Value(iconName),
+        iconColorIndex: Value(iconColorIndex),
+      ),
+    );
+  }
+
+  /// Substitui a galeria de imagens de um produto pela lista informada, já
+  /// na ordem final desejada (a primeira é a capa).
+  Future<void> setProductImages(
+    String productId,
+    List<String> orderedPaths,
+  ) async {
+    final companions = [
+      for (var i = 0; i < orderedPaths.length; i++)
+        ProductImageRowCompanion.insert(
+          id: _uuid.v4(),
+          productId: productId,
+          path: orderedPaths[i],
+          sortOrder: Value(i),
+        ),
+    ];
+    await _catalogDao.replaceProductImages(productId, companions);
+  }
+
+  Future<List<String>> productImages(String productId) async {
+    final rows = await _catalogDao.productImages(productId);
+    return rows.map((r) => r.path).toList();
+  }
+
+  ProductCategory _categoryFromRow(CategoryRow row) {
+    return ProductCategory(
       id: row.id,
       name: row.name,
       imageUrl: row.imageUrl,
       sortOrder: row.sortOrder,
+      iconName: row.iconName,
+      iconColorIndex: row.iconColorIndex,
     );
   }
 
-  ProductSubgroup _subgroupFromRow(SubgroupRow row) {
-    return ProductSubgroup(
-      id: row.id,
-      groupId: row.groupId,
-      name: row.name,
-      imageUrl: row.imageUrl,
-      sortOrder: row.sortOrder,
-    );
-  }
-
-  Product _productFromRow(ProductRow row) {
+  Product _productFromRow(ProductRow row, {List<String> images = const []}) {
     return Product(
       id: row.id,
-      groupId: row.groupId,
-      subgroupId: row.subgroupId,
+      categoryId: row.categoryId,
       sku: row.sku,
       name: row.name,
       description: row.description,
@@ -152,6 +285,9 @@ class CatalogRepository {
       unit: row.unit,
       stock: row.stock,
       imageUrl: row.imageUrl,
+      images: images,
+      iconName: row.iconName,
+      iconColorIndex: row.iconColorIndex,
     );
   }
 }

@@ -3,9 +3,8 @@ import 'dart:convert';
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../catalog_snapshot.dart';
-import '../models/group_dto.dart';
+import '../models/category_dto.dart';
 import '../models/product_dto.dart';
-import '../models/subgroup_dto.dart';
 import '../product_catalog_remote_service.dart';
 
 /// Implementação mockada do serviço de catálogo: lê os arquivos JSON em
@@ -20,13 +19,11 @@ class MockProductCatalogRemoteService implements ProductCatalogRemoteService {
   Future<CatalogSnapshot> fetchCatalog() async {
     await Future.delayed(const Duration(milliseconds: 600));
 
-    final groupsJson = await _loadJsonList('assets/mock/groups.json');
-    final subgroupsJson = await _loadJsonList('assets/mock/subgroups.json');
+    final categoriesJson = await _loadJsonList('assets/mock/categories.json');
     final productsJson = await _loadJsonList('assets/mock/products.json');
 
     return CatalogSnapshot(
-      groups: groupsJson.map(GroupDto.fromJson).toList(),
-      subgroups: subgroupsJson.map(SubgroupDto.fromJson).toList(),
+      categories: categoriesJson.map(CategoryDto.fromJson).toList(),
       products: productsJson.map(ProductDto.fromJson).toList(),
     );
   }

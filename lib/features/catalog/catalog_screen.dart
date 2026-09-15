@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/widgets/app_top_bar.dart';
+import '../../core/widgets/confirm_dialog.dart';
 import '../../domain/entities/product.dart';
-import '../../domain/entities/product_group.dart';
-import '../../domain/entities/product_subgroup.dart';
+import '../../domain/entities/product_category.dart';
 import '../../providers/providers.dart';
 import 'providers/catalog_providers.dart';
+import 'widgets/category_appearance_sheet.dart';
+import 'widgets/product_avatar.dart';
 import 'widgets/product_card.dart';
 
 class CatalogScreen extends ConsumerStatefulWidget {
@@ -19,23 +22,13 @@ class CatalogScreen extends ConsumerStatefulWidget {
 class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   final _searchController = TextEditingController();
   String _search = '';
-  String? _selectedGroupId;
-  String? _selectedSubgroupId;
+  String? _selectedCategoryId;
+  String? _selectedCategoryName;
 
   @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
-  }
-
-  void _goBackOneLevel() {
-    setState(() {
-      if (_selectedSubgroupId != null) {
-        _selectedSubgroupId = null;
-      } else if (_selectedGroupId != null) {
-        _selectedGroupId = null;
-      }
-    });
   }
 
   Future<void> _addToCart(Product product) async {
@@ -46,106 +39,181 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     );
   }
 
+  /// Usado tanto pela seta de voltar da topbar quanto pelo botão físico/
+  /// gesto de voltar do aparelho: primeiro limpa a busca, depois sai da
+  /// categoria selecionada e só then (na raiz do Catálogo) pergunta se o
+  /// usuário quer sair do app.
+  Future<void> _handleBackPressed() async {
+    if (_search.trim().isNotEmpty) {
+      _searchController.clear();
+      setState(() => _search = '');
+      return;
+    }
+    if (_selectedCategoryId != null) {
+      setState(() {
+        _selectedCategoryId = null;
+        _selectedCategoryName = null;
+      });
+      return;
+    }
+    await confirmAndExitApp(context);
+  }
+
   @override
   Widget build(BuildContext context) {
     final showingSearch = _search.trim().isNotEmpty;
-    final canGoBack =
-        !showingSearch && (_selectedGroupId != null || _selectedSubgroupId != null);
+    final canGoBack = !showingSearch && _selectedCategoryId != null;
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: canGoBack
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back),
-                onPressed: _goBackOneLevel,
-              )
-            : null,
-        title: const Text('Catálogo'),
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: TextField(
-              controller: _searchController,
-              decoration: InputDecoration(
-                hintText: 'Buscar produto por nome ou código...',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _search.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear),
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() => _search = '');
-                        },
-                      )
-                    : null,
-                isDense: true,
-              ),
-              onChanged: (value) => setState(() => _search = value),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+        await _handleBackPressed();
+      },
+      child: Scaffold(
+        appBar: AppTopBar(
+          title: !showingSearch && _selectedCategoryName != null
+              ? _selectedCategoryName!
+              : 'Catálogo',
+          leading: canGoBack
+              ? IconButton(
+                  icon: const Icon(Icons.arrow_back),
+                  onPressed: _handleBackPressed,
+                )
+              : null,
+          actions: [
+            IconButton(
+              tooltip: 'Novo produto',
+              icon: const Icon(Icons.add_box_outlined),
+              onPressed: () => context.push('/catalog/add'),
             ),
-          ),
-          Expanded(
-            child: showingSearch
-                ? _ProductListView(
-                    query: ProductsQuery(search: _search),
-                    onAddToCart: _addToCart,
-                  )
-                : _buildHierarchy(),
-          ),
-        ],
+          ],
+        ),
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: TextField(
+                controller: _searchController,
+                decoration: InputDecoration(
+                  hintText: 'Buscar produto por nome ou código...',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _search.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.clear),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _search = '');
+                          },
+                        )
+                      : null,
+                  isDense: true,
+                ),
+                onChanged: (value) => setState(() => _search = value),
+              ),
+            ),
+            Expanded(
+              child: showingSearch
+                  ? _ProductListView(
+                      query: ProductsQuery(search: _search),
+                      onAddToCart: _addToCart,
+                    )
+                  : _buildHierarchy(),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildHierarchy() {
-    if (_selectedSubgroupId != null) {
+    if (_selectedCategoryId != null) {
       return _ProductListView(
-        query: ProductsQuery(subgroupId: _selectedSubgroupId),
+        query: ProductsQuery(categoryId: _selectedCategoryId),
         onAddToCart: _addToCart,
       );
     }
-    if (_selectedGroupId != null) {
-      return _SubgroupListView(
-        groupId: _selectedGroupId!,
-        onSelected: (subgroup) {
-          setState(() => _selectedSubgroupId = subgroup.id);
-        },
-      );
-    }
-    return _GroupListView(
-      onSelected: (group) {
-        setState(() => _selectedGroupId = group.id);
+    return _CategoryListView(
+      onSelected: (category) {
+        setState(() {
+          _selectedCategoryId = category.id;
+          _selectedCategoryName = category.name;
+        });
       },
     );
   }
 }
 
-class _GroupListView extends ConsumerWidget {
-  const _GroupListView({required this.onSelected});
+class _CategoryListView extends ConsumerWidget {
+  const _CategoryListView({required this.onSelected});
 
-  final void Function(ProductGroup group) onSelected;
+  final void Function(ProductCategory category) onSelected;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final groups = ref.watch(groupsProvider);
+    final categories = ref.watch(categoriesProvider);
 
-    return groups.when(
+    return categories.when(
       data: (items) {
         if (items.isEmpty) {
-          return const _EmptyState(message: 'Nenhum grupo de produtos.');
+          return const _EmptyState(message: 'Nenhuma categoria de produtos.');
         }
-        return ListView.builder(
+        return GridView.builder(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 1.5,
+          ),
           itemCount: items.length,
           itemBuilder: (context, index) {
-            final group = items[index];
+            final category = items[index];
             return Card(
-              child: ListTile(
-                leading: const Icon(Icons.category_outlined),
-                title: Text(group.name),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => onSelected(group),
+              clipBehavior: Clip.antiAlias,
+              child: Stack(
+                children: [
+                  InkWell(
+                    onTap: () => onSelected(category),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          ProductAvatar(
+                            name: category.name,
+                            size: 40,
+                            imagePath: category.imageUrl,
+                            iconName: category.iconName,
+                            iconColorIndex: category.iconColorIndex,
+                          ),
+                          Text(
+                            category.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    right: 2,
+                    top: 2,
+                    child: IconButton(
+                      visualDensity: VisualDensity.compact,
+                      tooltip: 'Editar aparência',
+                      icon: Icon(
+                        Icons.edit_outlined,
+                        size: 18,
+                        color: Colors.grey.shade500,
+                      ),
+                      onPressed: () =>
+                          showCategoryAppearanceSheet(context, ref, category),
+                    ),
+                  ),
+                ],
               ),
             );
           },
@@ -153,45 +221,7 @@ class _GroupListView extends ConsumerWidget {
       },
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (error, _) =>
-          _EmptyState(message: 'Erro ao carregar grupos: $error'),
-    );
-  }
-}
-
-class _SubgroupListView extends ConsumerWidget {
-  const _SubgroupListView({required this.groupId, required this.onSelected});
-
-  final String groupId;
-  final void Function(ProductSubgroup subgroup) onSelected;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final subgroups = ref.watch(subgroupsProvider(groupId));
-
-    return subgroups.when(
-      data: (items) {
-        if (items.isEmpty) {
-          return const _EmptyState(message: 'Nenhum subgrupo neste grupo.');
-        }
-        return ListView.builder(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          itemCount: items.length,
-          itemBuilder: (context, index) {
-            final subgroup = items[index];
-            return Card(
-              child: ListTile(
-                leading: const Icon(Icons.label_outline),
-                title: Text(subgroup.name),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => onSelected(subgroup),
-              ),
-            );
-          },
-        );
-      },
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (error, _) =>
-          _EmptyState(message: 'Erro ao carregar subgrupos: $error'),
+          _EmptyState(message: 'Erro ao carregar categorias: $error'),
     );
   }
 }

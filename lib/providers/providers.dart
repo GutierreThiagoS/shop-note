@@ -86,7 +86,10 @@ final catalogRepositoryProvider = Provider<CatalogRepository>((ref) {
 });
 
 final cartRepositoryProvider = Provider<CartRepository>((ref) {
-  return CartRepository(cartDao: ref.watch(cartDaoProvider));
+  return CartRepository(
+    cartDao: ref.watch(cartDaoProvider),
+    catalogDao: ref.watch(catalogDaoProvider),
+  );
 });
 
 final remindersRepositoryProvider = Provider<RemindersRepository>((ref) {

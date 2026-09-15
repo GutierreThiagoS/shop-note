@@ -5,7 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/auth_controller.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/cart/cart_screen.dart';
+import '../../features/catalog/add_product_screen.dart';
 import '../../features/catalog/catalog_screen.dart';
+import '../../features/catalog/edit_product_appearance_screen.dart';
 import '../../features/catalog/product_detail_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/reminders/reminders_screen.dart';
@@ -63,6 +65,18 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                     builder: (context, state) => ProductDetailScreen(
                       productId: state.pathParameters['id']!,
                     ),
+                    routes: [
+                      GoRoute(
+                        path: 'appearance',
+                        builder: (context, state) => EditProductAppearanceScreen(
+                          productId: state.pathParameters['id']!,
+                        ),
+                      ),
+                    ],
+                  ),
+                  GoRoute(
+                    path: 'add',
+                    builder: (context, state) => const AddProductScreen(),
                   ),
                 ],
               ),

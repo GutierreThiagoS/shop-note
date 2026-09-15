@@ -10,10 +10,10 @@ import '../daos/catalog_dao.dart';
 import '../daos/reminders_dao.dart';
 import '../daos/sync_metadata_dao.dart';
 import 'tables/cart_items_table.dart';
-import 'tables/groups_table.dart';
+import 'tables/categories_table.dart';
+import 'tables/product_images_table.dart';
 import 'tables/products_table.dart';
 import 'tables/reminders_table.dart';
-import 'tables/subgroups_table.dart';
 import 'tables/sync_metadata_table.dart';
 
 part 'app_database.g.dart';
@@ -23,9 +23,9 @@ part 'app_database.g.dart';
 /// real no futuro) é gravado aqui, e a UI sempre lê a partir do banco.
 @DriftDatabase(
   tables: [
-    GroupsTable,
-    SubgroupsTable,
+    CategoriesTable,
     ProductsTable,
+    ProductImagesTable,
     CartItemsTable,
     RemindersTable,
     SyncMetadataTable,
@@ -36,7 +36,24 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      // v1 -> v2: adiciona a tabela de múltiplas imagens de produto e as
+      // colunas de ícone/cor manuais em produtos e categorias (recurso de
+      // "aparência" do catálogo). Não apaga nada do que já existia.
+      if (from < 2) {
+        await m.createTable(productImagesTable);
+        await m.addColumn(productsTable, productsTable.iconName);
+        await m.addColumn(productsTable, productsTable.iconColorIndex);
+        await m.addColumn(categoriesTable, categoriesTable.iconName);
+        await m.addColumn(categoriesTable, categoriesTable.iconColorIndex);
+      }
+    },
+  );
 
   static QueryExecutor _openConnection() {
     return LazyDatabase(() async {

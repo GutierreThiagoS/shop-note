@@ -1,8 +1,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Necessária para tirar foto de produtos/categorias com a câmera
+         (image_picker). A escolha de foto na galeria usa o seletor do
+         próprio sistema e não precisa de permissão declarada aqui. -->
+    <uses-permission android:name="android.permission.CAMERA" />
     <application
         android:label="app_b2b_teste"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:enableOnBackInvokedCallback="true">
+        <!-- ESSENCIAL para o botão/gesto de voltar funcionar com o PopScope
+             (confirmação antes de sair do app). Sem essa linha, no Android
+             13+ o próprio sistema operacional finaliza a Activity direto,
+             sem nem perguntar ao Flutter — é exatamente por isso que o
+             app estava fechando ao voltar, ignorando o diálogo. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -40,6 +50,11 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- Necessária para o image_picker conseguir abrir o app de câmera
+             do aparelho (Android 11+ passou a exigir declarar isso). -->
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE"/>
         </intent>
     </queries>
 </manifest>

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/widgets/app_top_bar.dart';
 import '../../domain/entities/reminder.dart';
 import '../../providers/providers.dart';
 
@@ -96,8 +97,8 @@ class _AddReminderScreenState extends ConsumerState<AddReminderScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEditing ? 'Editar lembrete' : 'Novo lembrete'),
+      appBar: AppTopBar(
+        title: _isEditing ? 'Editar lembrete' : 'Novo lembrete',
       ),
       body: Form(
         key: _formKey,

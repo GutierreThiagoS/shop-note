@@ -7,7 +7,6 @@ class ApiEndpoints {
   static const String baseUrl = 'https://api.exemplo.com.br/v1';
 
   static const String login = '/auth/login';
-  static const String groups = '/catalog/groups';
-  static const String subgroups = '/catalog/subgroups';
+  static const String categories = '/catalog/categories';
   static const String products = '/catalog/products';
 }
