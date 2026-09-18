@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/local/daos/cart_dao.dart';
 import '../data/local/daos/catalog_dao.dart';
+import '../data/local/daos/orders_dao.dart';
 import '../data/local/daos/reminders_dao.dart';
 import '../data/local/daos/sync_metadata_dao.dart';
 import '../data/local/database/app_database.dart';
@@ -12,6 +13,7 @@ import '../data/remote/product_catalog_remote_service.dart';
 import '../data/repositories/auth_repository.dart';
 import '../data/repositories/cart_repository.dart';
 import '../data/repositories/catalog_repository.dart';
+import '../data/repositories/orders_repository.dart';
 import '../data/repositories/reminders_repository.dart';
 import '../services/notifications/notification_service.dart';
 
@@ -36,6 +38,10 @@ final cartDaoProvider = Provider<CartDao>((ref) {
 
 final remindersDaoProvider = Provider<RemindersDao>((ref) {
   return ref.watch(appDatabaseProvider).remindersDao;
+});
+
+final ordersDaoProvider = Provider<OrdersDao>((ref) {
+  return ref.watch(appDatabaseProvider).ordersDao;
 });
 
 final syncMetadataDaoProvider = Provider<SyncMetadataDao>((ref) {
@@ -97,6 +103,10 @@ final remindersRepositoryProvider = Provider<RemindersRepository>((ref) {
     remindersDao: ref.watch(remindersDaoProvider),
     notificationService: ref.watch(notificationServiceProvider),
   );
+});
+
+final ordersRepositoryProvider = Provider<OrdersRepository>((ref) {
+  return OrdersRepository(ordersDao: ref.watch(ordersDaoProvider));
 });
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/widgets/app_top_bar.dart';
@@ -16,6 +17,7 @@ class CartScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final cartAsync = ref.watch(cartItemsProvider);
     final total = ref.watch(cartTotalProvider);
+    final currentItems = cartAsync.value ?? const <CartItem>[];
     final priceFormat = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
 
     return PopScope(
@@ -29,6 +31,11 @@ class CartScreen extends ConsumerWidget {
         appBar: AppTopBar(
           title: 'Carrinho',
           actions: [
+            IconButton(
+              tooltip: 'Pedidos finalizados',
+              icon: const Icon(Icons.receipt_long_outlined),
+              onPressed: () => context.push('/cart/history'),
+            ),
             cartAsync.maybeWhen(
               data: (items) => items.isEmpty
                   ? const SizedBox.shrink()
@@ -63,19 +70,29 @@ class CartScreen extends ConsumerWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        Icons.shopping_cart_outlined,
-                        size: 72,
-                        color: Colors.grey.shade400,
+                      Container(
+                        width: 96,
+                        height: 96,
+                        decoration: BoxDecoration(
+                          color: Colors.indigo.shade50,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.shopping_cart_outlined,
+                          size: 44,
+                          color: Colors.indigo.shade300,
+                        ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 20),
                       Text(
                         'Seu carrinho está vazio',
-                        style: Theme.of(context).textTheme.titleMedium,
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.bold),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 6),
                       Text(
-                        'Adicione produtos pelo catálogo.',
+                        'Adicione produtos pelo catálogo para vê-los '
+                        'listados aqui.',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: Colors.grey.shade600),
                       ),
@@ -90,22 +107,40 @@ class CartScreen extends ConsumerWidget {
               children: [
                 Row(
                   children: [
-                    Text(
-                      '$itemCount item(s) no carrinho',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Colors.grey.shade700,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.indigo.shade50,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        '$itemCount ${itemCount == 1 ? 'item' : 'itens'}',
+                        style: const TextStyle(
+                          color: Colors.indigo,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
                       ),
                     ),
                     const Spacer(),
+                    Icon(
+                      Icons.swipe_left_outlined,
+                      size: 14,
+                      color: Colors.grey.shade400,
+                    ),
+                    const SizedBox(width: 4),
                     Text(
-                      'Arraste para o lado para remover',
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodySmall?.copyWith(color: Colors.grey.shade500),
+                      'Arraste para remover',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Colors.grey.shade500,
+                      ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 ...items.map((item) => _CartItemTile(item: item)),
               ],
             );
@@ -114,60 +149,79 @@ class CartScreen extends ConsumerWidget {
           error: (error, _) => Center(child: Text('Erro: $error')),
         ),
         bottomNavigationBar: SafeArea(
+          top: false,
           child: Container(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
             decoration: BoxDecoration(
-              color: Theme.of(context).scaffoldBackgroundColor,
+              color: Colors.white,
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(24),
+                topRight: Radius.circular(24),
+              ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.06),
-                  blurRadius: 8,
-                  offset: const Offset(0, -2),
+                  color: Colors.black.withValues(alpha: 0.08),
+                  blurRadius: 16,
+                  offset: const Offset(0, -4),
                 ),
               ],
             ),
-            child: Row(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Total',
-                        style: TextStyle(color: Colors.grey.shade600),
+                Row(
+                  children: [
+                    Text(
+                      'Total do pedido',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Colors.grey.shade600,
                       ),
-                      Text(
-                        priceFormat.format(total),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 22,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                FilledButton.icon(
-                  icon: const Icon(Icons.check_circle_outline),
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 14,
                     ),
-                  ),
-                  onPressed: total > 0
-                      ? () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Pedido enviado (simulado) — ainda sem '
-                                'integração com o serviço real.',
+                    const Spacer(),
+                    Text(
+                      priceFormat.format(total),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 24,
+                        color: Colors.indigo,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    icon: const Icon(Icons.check_circle_outline),
+                    label: const Text('Finalizar pedido'),
+                    onPressed: total > 0
+                        ? () async {
+                            await ref
+                                .read(ordersRepositoryProvider)
+                                .finalizeOrder(
+                                  items: currentItems,
+                                  total: total,
+                                );
+                            await ref.read(cartRepositoryProvider).clear();
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Pedido salvo em "Pedidos finalizados" '
+                                  '(simulado — ainda sem integração com o '
+                                  'serviço real).',
+                                ),
                               ),
-                            ),
-                          );
-                          ref.read(cartRepositoryProvider).clear();
-                        }
-                      : null,
-                  label: const Text('Finalizar pedido'),
+                            );
+                          }
+                        : null,
+                  ),
                 ),
               ],
             ),
@@ -192,103 +246,88 @@ class _CartItemTile extends ConsumerWidget {
       key: ValueKey(item.product.id),
       direction: DismissDirection.endToStart,
       background: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 24),
         alignment: Alignment.centerRight,
         decoration: BoxDecoration(
           color: Colors.red.shade400,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
         ),
         child: const Icon(Icons.delete_outline, color: Colors.white),
       ),
       onDismissed: (_) =>
           ref.read(cartRepositoryProvider).removeItem(item.product.id),
       child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
+        margin: const EdgeInsets.only(bottom: 12),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.grey.shade200),
+          borderRadius: BorderRadius.circular(18),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
+              color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
             ),
           ],
         ),
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(14),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ProductAvatar(
               name: item.product.name,
-              size: 58,
-              borderRadius: BorderRadius.circular(12),
+              size: 62,
+              borderRadius: BorderRadius.circular(14),
               imagePath: item.product.coverImage,
               iconName: item.product.iconName,
               iconColorIndex: item.product.iconColorIndex,
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    item.product.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    priceFormat.format(item.product.price),
-                    style: TextStyle(color: Colors.grey.shade600),
-                  ),
-                  const SizedBox(height: 8),
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _QuantityButton(
-                        icon: Icons.remove,
-                        onPressed: () => ref
-                            .read(cartRepositoryProvider)
-                            .updateQuantity(
-                              item.product.id,
-                              item.quantity - 1,
-                            ),
-                      ),
-                      SizedBox(
-                        width: 32,
+                      Expanded(
                         child: Text(
-                          '${item.quantity}',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(fontWeight: FontWeight.bold),
+                          item.product.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                       ),
-                      _QuantityButton(
-                        icon: Icons.add,
-                        onPressed: () => ref
-                            .read(cartRepositoryProvider)
-                            .updateQuantity(
-                              item.product.id,
-                              item.quantity + 1,
-                            ),
-                      ),
-                      const Spacer(),
+                      const SizedBox(width: 8),
                       Text(
                         priceFormat.format(subtotal),
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: Colors.indigo,
+                        ),
                       ),
                     ],
                   ),
+                  const SizedBox(height: 3),
+                  Text(
+                    '${priceFormat.format(item.product.price)} / '
+                    '${item.product.unit}',
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: Colors.grey.shade600),
+                  ),
+                  const SizedBox(height: 10),
+                  _CartQuantityStepper(
+                    quantity: item.quantity,
+                    onAdd: () => ref
+                        .read(cartRepositoryProvider)
+                        .updateQuantity(item.product.id, item.quantity + 1),
+                    onRemove: () => ref
+                        .read(cartRepositoryProvider)
+                        .updateQuantity(item.product.id, item.quantity - 1),
+                  ),
                 ],
               ),
-            ),
-            IconButton(
-              visualDensity: VisualDensity.compact,
-              icon: Icon(Icons.close, color: Colors.grey.shade500, size: 20),
-              onPressed: () =>
-                  ref.read(cartRepositoryProvider).removeItem(item.product.id),
             ),
           ],
         ),
@@ -297,25 +336,60 @@ class _CartItemTile extends ConsumerWidget {
   }
 }
 
-class _QuantityButton extends StatelessWidget {
-  const _QuantityButton({required this.icon, required this.onPressed});
+class _CartQuantityStepper extends StatelessWidget {
+  const _CartQuantityStepper({
+    required this.quantity,
+    required this.onAdd,
+    required this.onRemove,
+  });
+
+  final int quantity;
+  final VoidCallback onAdd;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.indigo.shade50,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _CartStepperButton(icon: Icons.remove, onPressed: onRemove),
+          SizedBox(
+            width: 30,
+            child: Text(
+              '$quantity',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+          _CartStepperButton(icon: Icons.add, onPressed: onAdd),
+        ],
+      ),
+    );
+  }
+}
+
+class _CartStepperButton extends StatelessWidget {
+  const _CartStepperButton({required this.icon, required this.onPressed});
 
   final IconData icon;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onPressed,
-      borderRadius: BorderRadius.circular(6),
-      child: Container(
-        width: 28,
-        height: 28,
-        decoration: BoxDecoration(
-          color: Colors.indigo.shade50,
-          borderRadius: BorderRadius.circular(6),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.all(7),
+          child: Icon(icon, size: 16, color: Colors.indigo),
         ),
-        child: Icon(icon, size: 16, color: Colors.indigo),
       ),
     );
   }

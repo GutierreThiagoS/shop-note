@@ -141,30 +141,10 @@ class CatalogRepository {
     int? iconColorIndex,
     List<String> images = const [],
   }) async {
-    assert(
-      categoryId != null ||
-          (newCategoryName != null && newCategoryName.trim().isNotEmpty),
-      'Informe categoryId ou newCategoryName',
+    final resolvedCategoryId = await _resolveCategoryId(
+      categoryId: categoryId,
+      newCategoryName: newCategoryName,
     );
-
-    var resolvedCategoryId = categoryId;
-    if (resolvedCategoryId == null) {
-      final trimmedName = newCategoryName!.trim();
-      final existing = await _catalogDao.findCategoryByName(trimmedName);
-      if (existing != null) {
-        resolvedCategoryId = existing.id;
-      } else {
-        resolvedCategoryId = _uuid.v4();
-        final allCategories = await _catalogDao.allCategories();
-        await _catalogDao.insertCategory(
-          CategoryRowCompanion.insert(
-            id: resolvedCategoryId,
-            name: trimmedName,
-            sortOrder: Value(allCategories.length),
-          ),
-        );
-      }
-    }
 
     final productId = _uuid.v4();
     await _catalogDao.insertProduct(
@@ -199,6 +179,74 @@ class CatalogRepository {
       iconName: iconName,
       iconColorIndex: iconColorIndex,
     );
+  }
+
+  /// Atualiza os dados principais (nome, categoria, preço, sku, unidade,
+  /// estoque e descrição) de um produto já existente — não muda a
+  /// aparência (ver [updateProductAppearance] para ícone/cor e imagens).
+  /// Mesma regra de categoria do cadastro: informe [categoryId] para usar
+  /// uma categoria já existente, ou [newCategoryName] para reaproveitar
+  /// (por nome) ou criar uma categoria nova.
+  Future<void> updateProduct({
+    required String productId,
+    required String name,
+    required String sku,
+    required double price,
+    required String unit,
+    required int stock,
+    String? description,
+    String? categoryId,
+    String? newCategoryName,
+  }) async {
+    final resolvedCategoryId = await _resolveCategoryId(
+      categoryId: categoryId,
+      newCategoryName: newCategoryName,
+    );
+
+    await _catalogDao.updateProductFields(
+      productId,
+      ProductRowCompanion(
+        categoryId: Value(resolvedCategoryId),
+        sku: Value(sku),
+        name: Value(name),
+        description: Value(description),
+        price: Value(price),
+        unit: Value(unit),
+        stock: Value(stock),
+      ),
+    );
+  }
+
+  /// Resolve o id de categoria a usar num cadastro/edição de produto: usa
+  /// [categoryId] direto se informado, senão reaproveita uma categoria já
+  /// existente com o nome [newCategoryName] (sem diferenciar
+  /// maiúsculas/minúsculas) ou cria uma categoria nova com esse nome.
+  Future<String> _resolveCategoryId({
+    String? categoryId,
+    String? newCategoryName,
+  }) async {
+    assert(
+      categoryId != null ||
+          (newCategoryName != null && newCategoryName.trim().isNotEmpty),
+      'Informe categoryId ou newCategoryName',
+    );
+
+    if (categoryId != null) return categoryId;
+
+    final trimmedName = newCategoryName!.trim();
+    final existing = await _catalogDao.findCategoryByName(trimmedName);
+    if (existing != null) return existing.id;
+
+    final newId = _uuid.v4();
+    final allCategories = await _catalogDao.allCategories();
+    await _catalogDao.insertCategory(
+      CategoryRowCompanion.insert(
+        id: newId,
+        name: trimmedName,
+        sortOrder: Value(allCategories.length),
+      ),
+    );
+    return newId;
   }
 
   /// Atualiza a aparência (ícone/cor manual e/ou imagens) de um produto já

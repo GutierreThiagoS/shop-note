@@ -8,8 +8,10 @@ import '../../features/cart/cart_screen.dart';
 import '../../features/catalog/add_product_screen.dart';
 import '../../features/catalog/catalog_screen.dart';
 import '../../features/catalog/edit_product_appearance_screen.dart';
+import '../../features/catalog/edit_product_screen.dart';
 import '../../features/catalog/product_detail_screen.dart';
 import '../../features/home/home_screen.dart';
+import '../../features/orders/order_history_screen.dart';
 import '../../features/reminders/reminders_screen.dart';
 import 'main_shell.dart';
 
@@ -72,6 +74,12 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                           productId: state.pathParameters['id']!,
                         ),
                       ),
+                      GoRoute(
+                        path: 'edit',
+                        builder: (context, state) => EditProductScreen(
+                          productId: state.pathParameters['id']!,
+                        ),
+                      ),
                     ],
                   ),
                   GoRoute(
@@ -84,7 +92,16 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           ),
           StatefulShellBranch(
             routes: [
-              GoRoute(path: '/cart', builder: (context, state) => const CartScreen()),
+              GoRoute(
+                path: '/cart',
+                builder: (context, state) => const CartScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'history',
+                    builder: (context, state) => const OrderHistoryScreen(),
+                  ),
+                ],
+              ),
             ],
           ),
           StatefulShellBranch(

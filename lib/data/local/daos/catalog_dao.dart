@@ -163,6 +163,19 @@ class CatalogDao extends DatabaseAccessor<AppDatabase> with _$CatalogDaoMixin {
     )..where((t) => t.id.equals(productId))).write(patch);
   }
 
+  /// Atualiza os dados principais (nome, categoria, preço, sku, unidade,
+  /// estoque, descrição) de um produto já existente. Não toca em
+  /// ícone/cor nem nas imagens — para isso, ver [updateProductAppearance] e
+  /// [replaceProductImages].
+  Future<void> updateProductFields(
+    String productId,
+    ProductRowCompanion patch,
+  ) {
+    return (update(
+      productsTable,
+    )..where((t) => t.id.equals(productId))).write(patch);
+  }
+
   /// Substitui as imagens de um produto pela lista informada (já na ordem
   /// final desejada), de forma transacional.
   Future<void> replaceProductImages(

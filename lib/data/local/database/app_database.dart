@@ -7,10 +7,13 @@ import 'package:path_provider/path_provider.dart';
 
 import '../daos/cart_dao.dart';
 import '../daos/catalog_dao.dart';
+import '../daos/orders_dao.dart';
 import '../daos/reminders_dao.dart';
 import '../daos/sync_metadata_dao.dart';
 import 'tables/cart_items_table.dart';
 import 'tables/categories_table.dart';
+import 'tables/order_items_table.dart';
+import 'tables/orders_table.dart';
 import 'tables/product_images_table.dart';
 import 'tables/products_table.dart';
 import 'tables/reminders_table.dart';
@@ -29,14 +32,16 @@ part 'app_database.g.dart';
     CartItemsTable,
     RemindersTable,
     SyncMetadataTable,
+    OrdersTable,
+    OrderItemsTable,
   ],
-  daos: [CatalogDao, CartDao, RemindersDao, SyncMetadataDao],
+  daos: [CatalogDao, CartDao, RemindersDao, SyncMetadataDao, OrdersDao],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -51,6 +56,11 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(productsTable, productsTable.iconColorIndex);
         await m.addColumn(categoriesTable, categoriesTable.iconName);
         await m.addColumn(categoriesTable, categoriesTable.iconColorIndex);
+      }
+      // v2 -> v3: histórico de pedidos finalizados ("carrinhos fechados").
+      if (from < 3) {
+        await m.createTable(ordersTable);
+        await m.createTable(orderItemsTable);
       }
     },
   );
