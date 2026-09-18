@@ -1,0 +1,16 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # Sem esta opção, o Drift nomeia a classe "Companion" a partir do
+          # nome da classe da tabela (ex.: `CategoriesTable` -> geraria
+          # `CategoriesTableCompanion`), ignorando o `@DataClassName` que
+          # demos a cada tabela (ex.: `@DataClassName('CategoryRow')` em
+          # `CategoriesTable`). Com esta opção ligada, o Companion passa a
+          # usar o nome da data class, então `CategoriesTable` gera
+          # `CategoryRowCompanion`, `ProductsTable` gera
+          # `ProductRowCompanion`, etc. — exatamente os nomes já usados em
+          # todo o código (`lib/data/local/daos/*.dart`,
+          # `lib/data/repositories/*.dart`).
+          use_data_class_name_for_companions: true

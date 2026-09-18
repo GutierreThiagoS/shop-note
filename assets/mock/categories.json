@@ -1,0 +1,6 @@
+[
+  {"id": "c1", "name": "Bebidas", "imageUrl": null, "sortOrder": 1},
+  {"id": "c2", "name": "Mercearia", "imageUrl": null, "sortOrder": 2},
+  {"id": "c3", "name": "Limpeza", "imageUrl": null, "sortOrder": 3},
+  {"id": "c4", "name": "Higiene Pessoal", "imageUrl": null, "sortOrder": 4}
+]
