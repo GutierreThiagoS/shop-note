@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/theme/app_colors.dart';
 import '../../../domain/entities/product.dart';
 import '../../../providers/providers.dart';
 import '../../cart/providers/cart_providers.dart';
@@ -30,20 +31,29 @@ class ProductCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final priceFormat = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
     final quantity = ref.watch(cartQuantityProvider(product.id));
+    final cs = context.cs;
+    final colors = context.appColors;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.grey.shade200),
+        color: colors.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.cardBorder),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Row(
@@ -72,17 +82,15 @@ class ProductCard extends ConsumerWidget {
                       Text(
                         '${product.sku} · ${product.inStock ? 'Em estoque' : 'Sem estoque'}',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: product.inStock
-                              ? Colors.grey.shade600
-                              : Colors.red.shade400,
+                          color: product.inStock ? colors.muted : cs.error,
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         priceFormat.format(product.price),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          color: Colors.indigo,
+                          color: cs.primary,
                         ),
                       ),
                     ],
@@ -131,19 +139,20 @@ class _QuantityStepper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = context.cs;
     if (quantity <= 0) {
       return Material(
-        color: enabled ? Colors.indigo : Colors.grey.shade300,
+        color: enabled ? cs.primary : cs.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
           onTap: enabled ? onAdd : null,
           borderRadius: BorderRadius.circular(10),
-          child: const Padding(
-            padding: EdgeInsets.all(10),
+          child: Padding(
+            padding: const EdgeInsets.all(10),
             child: Icon(
               Icons.add_shopping_cart_outlined,
               size: 20,
-              color: Colors.white,
+              color: enabled ? cs.onPrimary : cs.onSurfaceVariant,
             ),
           ),
         ),
@@ -152,7 +161,7 @@ class _QuantityStepper extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.indigo.shade50,
+        color: cs.primaryContainer,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
@@ -164,7 +173,10 @@ class _QuantityStepper extends StatelessWidget {
             child: Text(
               '$quantity',
               textAlign: TextAlign.center,
-              style: const TextStyle(fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: cs.onPrimaryContainer,
+              ),
             ),
           ),
           _StepperButton(icon: Icons.add, onPressed: enabled ? onAdd : null),
@@ -192,7 +204,9 @@ class _StepperButton extends StatelessWidget {
           child: Icon(
             icon,
             size: 18,
-            color: onPressed == null ? Colors.grey.shade400 : Colors.indigo,
+            color: onPressed == null
+                ? context.cs.onSurfaceVariant.withValues(alpha: 0.4)
+                : context.cs.onPrimaryContainer,
           ),
         ),
       ),

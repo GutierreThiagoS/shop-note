@@ -17,6 +17,10 @@ class RemindersDao extends DatabaseAccessor<AppDatabase>
         .watch();
   }
 
+  Future<List<ReminderRow>> getAll() {
+    return select(remindersTable).get();
+  }
+
   Future<ReminderRow?> findById(String id) {
     return (select(remindersTable)..where((t) => t.id.equals(id)))
         .getSingleOrNull();

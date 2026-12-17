@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
+
 /// Topbar padrão usado na maioria das telas do app (Catálogo, Carrinho,
 /// Agenda, detalhe/cadastro de produto, lembrete, etc.), para deixar a
 /// aparência consistente em vez do AppBar branco padrão do Material. A
@@ -28,8 +30,9 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
       ),
       leading: leading,
       actions: actions,
-      backgroundColor: Colors.indigo,
-      foregroundColor: Colors.white,
+      // Cores vêm do tema (mudam com a cor escolhida em "Aparência").
+      backgroundColor: context.appColors.header,
+      foregroundColor: context.appColors.onHeader,
       elevation: 0,
       centerTitle: false,
       shape: const RoundedRectangleBorder(

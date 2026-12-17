@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_top_bar.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../domain/entities/product.dart';
@@ -207,7 +208,7 @@ class _CategoryListView extends ConsumerWidget {
                       icon: Icon(
                         Icons.edit_outlined,
                         size: 18,
-                        color: Colors.grey.shade500,
+                        color: context.appColors.muted,
                       ),
                       onPressed: () =>
                           showCategoryAppearanceSheet(context, ref, category),
@@ -274,7 +275,7 @@ class _EmptyState extends StatelessWidget {
         child: Text(
           message,
           textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.grey.shade600),
+          style: TextStyle(color: context.appColors.muted),
         ),
       ),
     );

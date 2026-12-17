@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_colors.dart';
 import 'catalog_image.dart';
 import 'product_avatar.dart';
 
@@ -78,7 +79,9 @@ class _ProductImageCarouselState extends State<ProductImageCarousel> {
                   width: i == _page ? 18 : 6,
                   height: 6,
                   decoration: BoxDecoration(
-                    color: i == _page ? Colors.indigo : Colors.grey.shade300,
+                    color: i == _page
+                        ? context.cs.primary
+                        : context.cs.outlineVariant,
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),

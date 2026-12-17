@@ -3,12 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/theme/app_colors.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../auth/auth_controller.dart';
+import '../auth/widgets/auth_widgets.dart';
 import '../cart/providers/cart_providers.dart';
 import '../catalog/providers/catalog_providers.dart';
 import '../catalog/widgets/product_avatar.dart';
+import '../lists/widgets/home_lists_section.dart';
 import '../reminders/providers/reminders_providers.dart';
+import '../reminders/widgets/reminder_ui.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -23,10 +27,16 @@ class HomeScreen extends ConsumerWidget {
     final cartCount = ref.watch(cartItemCountProvider);
     final reminders = ref.watch(remindersProvider);
 
-    final upcomingReminders = (reminders.value ?? const [])
-        .where((r) => !r.done && r.dateTime.isAfter(DateTime.now()))
-        .take(3)
-        .toList();
+    final cs = context.cs;
+    final colors = context.appColors;
+
+    final allReminders = reminders.value ?? const [];
+    final upcomingReminders = upcomingAgenda(allReminders, limit: 3);
+    final todayPending = agendaForDay(
+      allReminders,
+      DateTime.now(),
+    ).where((e) => !e.isDone).length;
+    final overdueCount = allReminders.where((r) => r.isOverdue).length;
 
     return PopScope(
       canPop: false,
@@ -35,7 +45,6 @@ class HomeScreen extends ConsumerWidget {
         await confirmAndExitApp(context);
       },
       child: Scaffold(
-      backgroundColor: Colors.grey.shade100,
       body: RefreshIndicator(
         onRefresh: () => ref.read(syncNowControllerProvider.notifier).syncNow(),
         child: CustomScrollView(
@@ -43,35 +52,41 @@ class HomeScreen extends ConsumerWidget {
             SliverAppBar(
               pinned: true,
               expandedHeight: 168,
-              backgroundColor: Colors.indigo,
+              backgroundColor: colors.header,
+              foregroundColor: colors.onHeader,
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.vertical(
+                  bottom: Radius.circular(24),
+                ),
+              ),
               actions: [
                 IconButton(
-                  tooltip: 'Sair',
-                  icon: const Icon(Icons.logout, color: Colors.white),
-                  onPressed: () async {
-                    final shouldLogout = await showConfirmDialog(
-                      context,
-                      title: 'Sair da conta?',
-                      message: 'Você vai precisar entrar novamente para '
-                          'acessar o catálogo e o carrinho.',
-                      confirmLabel: 'Sair',
-                      destructive: true,
-                    );
-                    if (shouldLogout) {
-                      await ref
-                          .read(authControllerProvider.notifier)
-                          .logout();
-                    }
-                  },
+                  tooltip: 'Aparência',
+                  icon: Icon(Icons.palette_outlined, color: colors.onHeader),
+                  onPressed: () => context.push('/appearance'),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: IconButton(
+                    tooltip: 'Meu perfil',
+                    onPressed: () => context.push('/profile'),
+                    icon: UserAvatar(user: authState.user, size: 34),
+                  ),
                 ),
               ],
               flexibleSpace: FlexibleSpaceBar(
                 background: Container(
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
+                    borderRadius: const BorderRadius.vertical(
+                      bottom: Radius.circular(24),
+                    ),
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [Color(0xFF3949AB), Color(0xFF5C6BC0)],
+                      colors: [
+                        colors.header,
+                        Color.lerp(colors.header, cs.tertiary, 0.45)!,
+                      ],
                     ),
                   ),
                   child: SafeArea(
@@ -82,20 +97,30 @@ class HomeScreen extends ConsumerWidget {
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
                           Text(
-                            'Olá, ${authState.user?.name ?? ''}!',
-                            style: const TextStyle(
-                              color: Colors.white,
+                            'ShopNote',
+                            style: TextStyle(
+                              color: colors.onHeader.withValues(alpha: 0.8),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Olá, ${authState.user?.firstName ?? ''}!',
+                            style: TextStyle(
+                              color: colors.onHeader,
                               fontSize: 22,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          if (authState.user?.companyName != null)
+                          if (authState.user != null)
                             Padding(
                               padding: const EdgeInsets.only(top: 4),
                               child: Text(
-                                authState.user!.companyName!,
+                                authState.user!.subtitle,
                                 style: TextStyle(
-                                  color: Colors.indigo.shade50,
+                                  color: colors.onHeader.withValues(alpha: 0.85),
                                   fontSize: 14,
                                 ),
                               ),
@@ -114,6 +139,8 @@ class HomeScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      const HomeListsSection(),
+                      const SizedBox(height: 16),
                       Row(
                         children: [
                           Expanded(
@@ -125,7 +152,7 @@ class HomeScreen extends ConsumerWidget {
                                 loading: () => '...',
                                 error: (_, __) => '-',
                               ),
-                              color: Colors.indigo,
+                              color: cs.primary,
                               onTap: () => context.go('/catalog'),
                             ),
                           ),
@@ -135,7 +162,7 @@ class HomeScreen extends ConsumerWidget {
                               icon: Icons.shopping_cart_outlined,
                               label: 'Carrinho',
                               subtitle: '$cartCount item(s)',
-                              color: Colors.teal,
+                              color: cs.tertiary,
                               onTap: () => context.go('/cart'),
                             ),
                           ),
@@ -144,11 +171,14 @@ class HomeScreen extends ConsumerWidget {
                       const SizedBox(height: 12),
                       _QuickActionCard(
                         icon: Icons.event_note_outlined,
-                        label: 'Agenda e lembretes',
-                        subtitle: upcomingReminders.isEmpty
-                            ? 'Nenhum lembrete próximo'
-                            : '${upcomingReminders.length} próximo(s)',
-                        color: Colors.deepOrange,
+                        label: 'Agenda',
+                        subtitle: [
+                          todayPending == 0
+                              ? 'Nada para hoje'
+                              : '$todayPending para hoje',
+                          if (overdueCount > 0) '$overdueCount atrasada(s)',
+                        ].join(' · '),
+                        color: colors.warning,
                         wide: true,
                         onTap: () => context.go('/reminders'),
                       ),
@@ -227,10 +257,10 @@ class HomeScreen extends ConsumerWidget {
                                         const Spacer(),
                                         Text(
                                           priceFormat.format(product.price),
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 12,
                                             fontWeight: FontWeight.bold,
-                                            color: Colors.indigo,
+                                            color: cs.primary,
                                           ),
                                         ),
                                       ],
@@ -250,55 +280,47 @@ class HomeScreen extends ConsumerWidget {
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                  child: Text(
-                    'Próximos lembretes',
-                    style: Theme.of(
-                      context,
-                    ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Próximas tarefas',
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: () => startNewReminder(context),
+                        icon: const Icon(Icons.add, size: 18),
+                        label: const Text('Agendar'),
+                      ),
+                    ],
                   ),
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: upcomingReminders.isEmpty
                       ? Text(
-                          'Nenhum lembrete próximo.',
+                          'Nenhuma tarefa agendada.',
                           style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(color: Colors.grey.shade600),
+                              ?.copyWith(color: colors.muted),
                         )
                       : Column(
-                          children: upcomingReminders
-                              .map(
-                                (reminder) => Card(
-                                  margin: const EdgeInsets.only(bottom: 8),
-                                  child: ListTile(
-                                    leading: CircleAvatar(
-                                      backgroundColor: Colors.deepOrange.shade50,
-                                      child: const Icon(
-                                        Icons.alarm,
-                                        color: Colors.deepOrange,
-                                      ),
-                                    ),
-                                    title: Text(reminder.title),
-                                    subtitle: Text(
-                                      DateFormat(
-                                        'dd/MM/yyyy HH:mm',
-                                      ).format(reminder.dateTime),
-                                    ),
-                                  ),
-                                ),
-                              )
-                              .toList(),
+                          children: [
+                            for (final entry in upcomingReminders)
+                              AgendaTile(entry: entry, showDate: true),
+                          ],
                         ),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                   child: Card(
-                    color: Colors.indigo.shade50,
+                    color: cs.primaryContainer,
                     child: Padding(
                       padding: const EdgeInsets.all(14),
                       child: Row(
                         children: [
-                          const Icon(Icons.sync, color: Colors.indigo),
+                          Icon(Icons.sync, color: cs.onPrimaryContainer),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -314,14 +336,18 @@ class HomeScreen extends ConsumerWidget {
                                     error: (_, __) =>
                                         'Não foi possível verificar',
                                   ),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontWeight: FontWeight.w600,
+                                    color: cs.onPrimaryContainer,
                                   ),
                                 ),
                                 Text(
                                   'Sincroniza automaticamente a cada 1 hora.',
                                   style: Theme.of(context).textTheme.bodySmall
-                                      ?.copyWith(color: Colors.grey.shade700),
+                                      ?.copyWith(
+                                        color: cs.onPrimaryContainer
+                                            .withValues(alpha: 0.8),
+                                      ),
                                 ),
                               ],
                             ),
@@ -336,7 +362,10 @@ class HomeScreen extends ConsumerWidget {
                                 )
                               : IconButton(
                                   tooltip: 'Sincronizar agora',
-                                  icon: const Icon(Icons.refresh),
+                                  icon: Icon(
+                                    Icons.refresh,
+                                    color: cs.onPrimaryContainer,
+                                  ),
                                   onPressed: () => ref
                                       .read(syncNowControllerProvider.notifier)
                                       .syncNow(),
@@ -387,7 +416,10 @@ class _QuickActionCard extends StatelessWidget {
                     _iconBadge(),
                     const SizedBox(width: 12),
                     Expanded(child: _labels(context)),
-                    Icon(Icons.chevron_right, color: Colors.grey.shade400),
+                    Icon(
+                      Icons.chevron_right,
+                      color: context.appColors.muted,
+                    ),
                   ],
                 )
               : Column(
@@ -425,7 +457,7 @@ class _QuickActionCard extends StatelessWidget {
           subtitle,
           style: Theme.of(
             context,
-          ).textTheme.bodySmall?.copyWith(color: Colors.grey.shade600),
+          ).textTheme.bodySmall?.copyWith(color: context.appColors.muted),
         ),
       ],
     );

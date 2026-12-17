@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_colors.dart';
 import 'catalog_image.dart';
 import 'image_source_sheet.dart';
 
@@ -54,7 +55,7 @@ class ProductImagesEditor extends StatelessWidget {
             const SizedBox(width: 6),
             Text(
               '(${images.length}/$maxImages)',
-              style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+              style: TextStyle(color: context.appColors.muted, fontSize: 12),
             ),
           ],
         ),
@@ -62,7 +63,7 @@ class ProductImagesEditor extends StatelessWidget {
         Text(
           'A primeira imagem é a capa do produto. Segure e arraste para '
           'reordenar.',
-          style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+          style: TextStyle(color: context.appColors.muted, fontSize: 12),
         ),
         const SizedBox(height: 8),
         SizedBox(
@@ -76,7 +77,7 @@ class ProductImagesEditor extends StatelessWidget {
                         alignment: Alignment.centerLeft,
                         child: Text(
                           'Nenhuma imagem adicionada.',
-                          style: TextStyle(color: Colors.grey.shade500),
+                          style: TextStyle(color: context.appColors.muted),
                         ),
                       )
                     : ReorderableListView.builder(
@@ -160,15 +161,21 @@ class ProductImagesEditor extends StatelessWidget {
                   width: 72,
                   height: 80,
                   decoration: BoxDecoration(
-                    color: atLimit ? Colors.grey.shade100 : Colors.indigo.shade50,
+                    color: atLimit
+                        ? context.cs.surfaceContainerHigh
+                        : context.cs.primaryContainer,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
-                      color: atLimit ? Colors.grey.shade300 : Colors.indigo.shade100,
+                      color: atLimit
+                          ? context.cs.outlineVariant
+                          : context.cs.primary.withValues(alpha: 0.3),
                     ),
                   ),
                   child: Icon(
                     Icons.add_a_photo_outlined,
-                    color: atLimit ? Colors.grey.shade400 : Colors.indigo,
+                    color: atLimit
+                        ? context.appColors.muted
+                        : context.cs.onPrimaryContainer,
                   ),
                 ),
               ),

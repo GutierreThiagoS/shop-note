@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_top_bar.dart';
 import '../../domain/entities/order.dart';
 import 'order_detail_screen.dart';
@@ -17,7 +18,6 @@ class OrderHistoryScreen extends ConsumerWidget {
     final ordersAsync = ref.watch(ordersProvider);
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade100,
       appBar: const AppTopBar(title: 'Pedidos finalizados'),
       body: ordersAsync.when(
         data: (orders) {
@@ -31,7 +31,7 @@ class OrderHistoryScreen extends ConsumerWidget {
                     Icon(
                       Icons.receipt_long_outlined,
                       size: 72,
-                      color: Colors.grey.shade400,
+                      color: context.appColors.muted,
                     ),
                     const SizedBox(height: 16),
                     Text(
@@ -43,7 +43,7 @@ class OrderHistoryScreen extends ConsumerWidget {
                       'Quando você finalizar um pedido no carrinho, ele '
                       'aparece aqui.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.grey.shade600),
+                      style: TextStyle(color: context.appColors.muted),
                     ),
                   ],
                 ),
@@ -78,15 +78,15 @@ class _OrderTile extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.grey.shade200),
+        color: context.appColors.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: context.appColors.cardBorder),
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           onTap: () {
             Navigator.of(context).push(
               MaterialPageRoute(
@@ -102,12 +102,12 @@ class _OrderTile extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: Colors.indigo.shade50,
+                    color: context.cs.primaryContainer,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.receipt_long_outlined,
-                    color: Colors.indigo,
+                    color: context.cs.onPrimaryContainer,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -123,20 +123,20 @@ class _OrderTile extends StatelessWidget {
                       Text(
                         '${order.itemCount} item(s)',
                         style: Theme.of(context).textTheme.bodySmall
-                            ?.copyWith(color: Colors.grey.shade600),
+                            ?.copyWith(color: context.appColors.muted),
                       ),
                     ],
                   ),
                 ),
                 Text(
                   priceFormat.format(order.total),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: Colors.indigo,
+                    color: context.cs.primary,
                   ),
                 ),
                 const SizedBox(width: 4),
-                Icon(Icons.chevron_right, color: Colors.grey.shade400),
+                Icon(Icons.chevron_right, color: context.appColors.muted),
               ],
             ),
           ),

@@ -4,6 +4,7 @@ import '../data/local/daos/cart_dao.dart';
 import '../data/local/daos/catalog_dao.dart';
 import '../data/local/daos/orders_dao.dart';
 import '../data/local/daos/reminders_dao.dart';
+import '../data/local/daos/shopping_lists_dao.dart';
 import '../data/local/daos/sync_metadata_dao.dart';
 import '../data/local/database/app_database.dart';
 import '../data/remote/auth_remote_service.dart';
@@ -15,6 +16,8 @@ import '../data/repositories/cart_repository.dart';
 import '../data/repositories/catalog_repository.dart';
 import '../data/repositories/orders_repository.dart';
 import '../data/repositories/reminders_repository.dart';
+import '../data/repositories/shopping_lists_repository.dart';
+import '../services/backup/backup_service.dart';
 import '../services/notifications/notification_service.dart';
 
 // ---------------------------------------------------------------------------
@@ -42,6 +45,10 @@ final remindersDaoProvider = Provider<RemindersDao>((ref) {
 
 final ordersDaoProvider = Provider<OrdersDao>((ref) {
   return ref.watch(appDatabaseProvider).ordersDao;
+});
+
+final shoppingListsDaoProvider = Provider<ShoppingListsDao>((ref) {
+  return ref.watch(appDatabaseProvider).shoppingListsDao;
 });
 
 final syncMetadataDaoProvider = Provider<SyncMetadataDao>((ref) {
@@ -107,6 +114,20 @@ final remindersRepositoryProvider = Provider<RemindersRepository>((ref) {
 
 final ordersRepositoryProvider = Provider<OrdersRepository>((ref) {
   return OrdersRepository(ordersDao: ref.watch(ordersDaoProvider));
+});
+
+final shoppingListsRepositoryProvider = Provider<ShoppingListsRepository>((
+  ref,
+) {
+  return ShoppingListsRepository(
+    dao: ref.watch(shoppingListsDaoProvider),
+    catalogRepository: ref.watch(catalogRepositoryProvider),
+    cartRepository: ref.watch(cartRepositoryProvider),
+  );
+});
+
+final backupServiceProvider = Provider<BackupService>((ref) {
+  return BackupService(ref.watch(appDatabaseProvider));
 });
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_colors.dart';
 import 'catalog_icons.dart';
 
 class IconColorSelection {
@@ -70,7 +71,7 @@ class _IconColorPickerSheetState extends State<_IconColorPickerSheet> {
                   height: 4,
                   margin: const EdgeInsets.only(bottom: 12),
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
+                    color: context.cs.outlineVariant,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -117,7 +118,10 @@ class _IconColorPickerSheetState extends State<_IconColorPickerSheet> {
                           color: kAvatarColors[i],
                           shape: BoxShape.circle,
                           border: i == _colorIndex
-                              ? Border.all(color: Colors.black87, width: 2)
+                              ? Border.all(
+                                  color: context.cs.onSurface,
+                                  width: 2,
+                                )
                               : null,
                         ),
                       ),
@@ -147,7 +151,7 @@ class _IconColorPickerSheetState extends State<_IconColorPickerSheet> {
                         decoration: BoxDecoration(
                           color: selected
                               ? color.withValues(alpha: 0.18)
-                              : Colors.grey.shade100,
+                              : context.cs.surfaceContainerHigh,
                           borderRadius: BorderRadius.circular(10),
                           border: selected
                               ? Border.all(color: color, width: 2)
@@ -155,7 +159,7 @@ class _IconColorPickerSheetState extends State<_IconColorPickerSheet> {
                         ),
                         child: Icon(
                           entry.value,
-                          color: selected ? color : Colors.grey.shade700,
+                          color: selected ? color : context.appColors.muted,
                         ),
                       ),
                     );

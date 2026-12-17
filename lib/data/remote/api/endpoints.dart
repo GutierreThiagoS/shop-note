@@ -7,6 +7,12 @@ class ApiEndpoints {
   static const String baseUrl = 'https://api.exemplo.com.br/v1';
 
   static const String login = '/auth/login';
+  static const String register = '/auth/register';
+
+  /// Perfil do usuário logado (GET para ler, PUT para atualizar).
+  static const String me = '/me';
+  static const String changePassword = '/me/password';
+
   static const String categories = '/catalog/categories';
   static const String products = '/catalog/products';
 }

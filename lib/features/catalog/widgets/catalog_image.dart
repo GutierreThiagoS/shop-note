@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+
+import '../../../core/theme/app_colors.dart';
 /// Um [path] é tratado como imagem de rede quando é uma URL http(s); caso
 /// contrário é tratado como um arquivo local (foto tirada com a câmera ou
 /// escolhida na galeria, já copiada para a pasta de documentos do app).
@@ -23,9 +25,12 @@ class CatalogImage extends StatelessWidget {
 
   Widget _errorPlaceholder(BuildContext context, Object error, StackTrace? stack) {
     return Container(
-      color: Colors.grey.shade200,
+      color: context.cs.surfaceContainerHigh,
       alignment: Alignment.center,
-      child: Icon(Icons.broken_image_outlined, color: Colors.grey.shade400),
+      child: Icon(
+        Icons.broken_image_outlined,
+        color: context.appColors.muted,
+      ),
     );
   }
 
@@ -43,7 +48,7 @@ class CatalogImage extends StatelessWidget {
         loadingBuilder: (context, child, progress) {
           if (progress == null) return child;
           return Container(
-            color: Colors.grey.shade100,
+            color: context.cs.surfaceContainer,
             alignment: Alignment.center,
             child: const SizedBox(
               width: 20,

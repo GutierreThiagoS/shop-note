@@ -1,5 +1,4 @@
-package com.example.app_b2b_teste
-
-import io.flutter.embedding.android.FlutterActivity
-
-class MainActivity : FlutterActivity()
+// Arquivo antigo — a MainActivity agora fica em
+// android/app/src/main/kotlin/com/gutierre/shopnote/MainActivity.kt
+// (pacote com.gutierre.shopnote). Pode apagar a pasta
+// kotlin/com/example inteira.

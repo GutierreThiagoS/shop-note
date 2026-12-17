@@ -30,6 +30,13 @@ void backgroundSyncCallbackDispatcher() {
         // propósito: a próxima janela de 1h (ou uma sincronização manual)
         // tentará de novo. Para diagnóstico, use o campo de status salvo
         // em SyncMetadataDao.lastSyncStatusKey.
+      }
+      try {
+        // Mantém agendadas as próximas ocorrências das tarefas repetidas
+        // da agenda (diário, dias da semana, mensal...).
+        await container.read(remindersRepositoryProvider).rescheduleAll();
+      } catch (_) {
+        // Ignorado: o app também reagenda tudo quando é aberto.
       } finally {
         container.dispose();
       }

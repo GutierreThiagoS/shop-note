@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/theme/app_colors.dart';
+import '../../domain/entities/reminder.dart';
+import '../reminders/widgets/reminder_ui.dart';
 import '../../core/widgets/app_top_bar.dart';
 import '../../providers/providers.dart';
 import 'providers/catalog_providers.dart';
@@ -25,12 +28,40 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   Widget build(BuildContext context) {
     final productAsync = ref.watch(productByIdProvider(widget.productId));
     final priceFormat = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
+    final cs = context.cs;
+    final colors = context.appColors;
+    final cardDecoration = BoxDecoration(
+      color: colors.card,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: colors.cardBorder),
+    );
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade100,
       appBar: AppTopBar(
         title: 'Detalhes do produto',
         actions: [
+          IconButton(
+            tooltip: 'Agendar compra',
+            icon: const Icon(Icons.event_repeat_outlined),
+            onPressed: () {
+              final product = productAsync.value;
+              if (product == null) return;
+              startNewReminder(
+                context,
+                kind: ReminderKind.order,
+                initialItems: [
+                  ReminderOrderItem(
+                    productId: product.id,
+                    name: product.name,
+                    sku: product.sku,
+                    unitPrice: product.price,
+                    unit: product.unit,
+                    quantity: _quantity,
+                  ),
+                ],
+              );
+            },
+          ),
           IconButton(
             tooltip: 'Editar produto',
             icon: const Icon(Icons.edit_outlined),
@@ -62,8 +93,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
+                        decoration: cardDecoration.copyWith(
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: ProductImageCarousel(
@@ -88,7 +118,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                             priceFormat.format(product.price),
                             style: Theme.of(context).textTheme.headlineMedium
                                 ?.copyWith(
-                                  color: Colors.indigo,
+                                  color: cs.primary,
                                   fontWeight: FontWeight.bold,
                                 ),
                           ),
@@ -96,16 +126,13 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                           Text(
                             '/ ${product.unit}',
                             style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(color: Colors.grey.shade600),
+                                ?.copyWith(color: colors.muted),
                           ),
                         ],
                       ),
                       const SizedBox(height: 18),
                       Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                        ),
+                        decoration: cardDecoration,
                         child: Column(
                           children: [
                             _InfoRow(
@@ -117,7 +144,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                               height: 1,
                               indent: 48,
                               endIndent: 16,
-                              color: Colors.grey.shade200,
+                              color: colors.cardBorder,
                             ),
                             _InfoRow(
                               icon: Icons.straighten_outlined,
@@ -128,7 +155,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                               height: 1,
                               indent: 48,
                               endIndent: 16,
-                              color: Colors.grey.shade200,
+                              color: colors.cardBorder,
                             ),
                             _InfoRow(
                               icon: product.inStock
@@ -139,8 +166,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                   ? '${product.stock} un. disponíveis'
                                   : 'Sem estoque',
                               valueColor: product.inStock
-                                  ? Colors.green.shade700
-                                  : Colors.red,
+                                  ? colors.success
+                                  : cs.error,
                             ),
                           ],
                         ),
@@ -151,10 +178,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                         Container(
                           width: double.infinity,
                           padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(16),
-                          ),
+                          decoration: cardDecoration,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -163,7 +187,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                   Icon(
                                     Icons.notes_outlined,
                                     size: 18,
-                                    color: Colors.grey.shade500,
+                                    color: colors.muted,
                                   ),
                                   const SizedBox(width: 8),
                                   Text(
@@ -182,7 +206,9 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                 product.description!,
                                 style: Theme.of(context).textTheme.bodyMedium
                                     ?.copyWith(
-                                      color: Colors.grey.shade700,
+                                      color: cs.onSurface.withValues(
+                                        alpha: 0.8,
+                                      ),
                                       height: 1.45,
                                     ),
                               ),
@@ -200,7 +226,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                 child: Container(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: colors.card,
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withValues(alpha: 0.06),
@@ -213,7 +239,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                     children: [
                       Container(
                         decoration: BoxDecoration(
-                          color: Colors.grey.shade100,
+                          color: cs.primaryContainer,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Row(
@@ -221,7 +247,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                           children: [
                             IconButton(
                               icon: const Icon(Icons.remove),
-                              color: Colors.indigo,
+                              color: cs.onPrimaryContainer,
                               onPressed: _quantity > 1
                                   ? () => setState(() => _quantity--)
                                   : null,
@@ -231,15 +257,16 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                               child: Text(
                                 '$_quantity',
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
+                                  color: cs.onPrimaryContainer,
                                 ),
                               ),
                             ),
                             IconButton(
                               icon: const Icon(Icons.add),
-                              color: Colors.indigo,
+                              color: cs.onPrimaryContainer,
                               onPressed: () => setState(() => _quantity++),
                             ),
                           ],
@@ -307,14 +334,16 @@ class _InfoRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: Colors.grey.shade500),
+          Icon(icon, size: 20, color: context.appColors.muted),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               label,
               style: Theme.of(
                 context,
-              ).textTheme.bodyMedium?.copyWith(color: Colors.grey.shade600),
+              ).textTheme.bodyMedium?.copyWith(
+                color: context.appColors.muted,
+              ),
             ),
           ),
           Text(

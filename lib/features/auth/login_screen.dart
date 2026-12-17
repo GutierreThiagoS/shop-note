@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../core/theme/app_colors.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import 'auth_controller.dart';
+import 'widgets/auth_widgets.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -13,23 +16,24 @@ class LoginScreen extends ConsumerStatefulWidget {
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _usernameController = TextEditingController(text: 'demo');
-  final _passwordController = TextEditingController(text: 'demo123');
-  bool _obscurePassword = true;
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
 
   @override
   void dispose() {
-    _usernameController.dispose();
+    _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
 
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
-    ref.read(authControllerProvider.notifier).login(
-      username: _usernameController.text.trim(),
-      password: _passwordController.text,
-    );
+    ref
+        .read(authControllerProvider.notifier)
+        .login(
+          email: _emailController.text.trim(),
+          password: _passwordController.text,
+        );
   }
 
   @override
@@ -45,112 +49,88 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         await confirmAndExitApp(context);
       },
       child: Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Icon(
-                    Icons.storefront_outlined,
-                    size: 72,
-                    color: Colors.indigo,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'App B2B',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Acesse sua conta para ver o catálogo',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Colors.grey.shade600,
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const AuthHeader(
+                      title: 'Bem-vindo de volta',
+                      subtitle: 'Entre para acessar o catálogo e seus pedidos',
                     ),
-                  ),
-                  const SizedBox(height: 32),
-                  TextFormField(
-                    controller: _usernameController,
-                    decoration: const InputDecoration(
-                      labelText: 'Usuário',
-                      prefixIcon: Icon(Icons.person_outline),
-                      border: OutlineInputBorder(),
-                    ),
-                    validator: (value) => (value == null || value.trim().isEmpty)
-                        ? 'Informe o usuário'
-                        : null,
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _passwordController,
-                    obscureText: _obscurePassword,
-                    decoration: InputDecoration(
-                      labelText: 'Senha',
-                      prefixIcon: const Icon(Icons.lock_outline),
-                      border: const OutlineInputBorder(),
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          _obscurePassword
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined,
-                        ),
-                        onPressed: () {
-                          setState(() => _obscurePassword = !_obscurePassword);
-                        },
+                    const SizedBox(height: 32),
+                    TextFormField(
+                      controller: _emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.email],
+                      decoration: const InputDecoration(
+                        labelText: 'E-mail',
+                        prefixIcon: Icon(Icons.alternate_email),
                       ),
+                      validator: validateEmail,
                     ),
-                    validator: (value) => (value == null || value.isEmpty)
-                        ? 'Informe a senha'
-                        : null,
-                    onFieldSubmitted: (_) => _submit(),
-                  ),
-                  if (authState.errorMessage != null &&
-                      authState.errorMessage!.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    PasswordField(
+                      controller: _passwordController,
+                      validator: (v) => (v == null || v.isEmpty)
+                          ? 'Informe a senha'
+                          : null,
+                      onSubmitted: (_) => _submit(),
+                    ),
+                    if (authState.errorMessage != null &&
+                        authState.errorMessage!.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        authState.errorMessage!,
+                        style: TextStyle(color: context.cs.error),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                    const SizedBox(height: 24),
+                    FilledButton(
+                      onPressed: authState.isLoading ? null : _submit,
+                      child: authState.isLoading
+                          ? SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: context.cs.onPrimary,
+                              ),
+                            )
+                          : const Text('Entrar'),
+                    ),
                     const SizedBox(height: 12),
-                    Text(
-                      authState.errorMessage!,
-                      style: const TextStyle(color: Colors.red),
-                      textAlign: TextAlign.center,
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'Ainda não tem conta?',
+                          style: TextStyle(color: context.appColors.muted),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            ref
+                                .read(authControllerProvider.notifier)
+                                .clearError();
+                            context.go('/register');
+                          },
+                          child: const Text('Criar conta'),
+                        ),
+                      ],
                     ),
                   ],
-                  const SizedBox(height: 24),
-                  FilledButton(
-                    onPressed: authState.isLoading ? null : _submit,
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                    ),
-                    child: authState.isLoading
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Text('Entrar'),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Login de demonstração — qualquer usuário/senha funciona.\n'
-                    'Os dados do catálogo são mockados por enquanto.',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Colors.grey.shade500,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
         ),
-      ),
       ),
     );
   }

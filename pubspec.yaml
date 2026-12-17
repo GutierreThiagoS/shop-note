@@ -1,5 +1,5 @@
-name: app_b2b_teste
-description: "App B2B em Flutter com catálogo, carrinho, agenda/lembretes e sincronização em segundo plano. Dados mockados por padrão, com camada de serviço real já pronta para ser ligada."
+name: shopnote
+description: "ShopNote — listas de compras, catálogo, carrinho, agenda/lembretes e sincronização em segundo plano. Dados mockados por padrão, com camada de serviço real já pronta para ser ligada."
 publish_to: "none"
 version: 0.1.0+1
 
@@ -48,6 +48,15 @@ dependencies:
   # Utilidades
   intl: ^0.19.0
   uuid: ^4.3.3
+  # Hash da senha das contas locais (modo sem servidor).
+  crypto: ^3.0.3
+  # Abrir o WhatsApp para compartilhar listas.
+  url_launcher: ^6.3.0
+  # Backup: escolher onde salvar e abrir o arquivo de backup.
+  # Fixado na linha 8.x: as versões 9+ foram reescritas em Kotlin e não
+  # compilam com o Android Gradle Plugin 9 deste projeto
+  # ("cannot find symbol FilePickerPlugin").
+  file_picker: ">=8.1.0 <9.0.0"
 
   # Imagens de produto/categoria: tirar foto (câmera), escolher da galeria
   # ou colar uma URL. Se o `flutter run`/`flutter pub get` pedir uma versão

@@ -3,8 +3,19 @@
          (image_picker). A escolha de foto na galeria usa o seletor do
          próprio sistema e não precisa de permissão declarada aqui. -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Notificações da agenda: mostrar notificações (Android 13+) e
+         reagendar os lembretes depois que o celular é reiniciado. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Alarmes exatos para os lembretes tocarem na hora certa (Android
+         12+). O usuário libera em Configurações > Apps > Alarmes e
+         lembretes; o app mostra um atalho na tela "Notificações". -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- Mantém a notificação acesa/visível na tela bloqueada. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <application
-        android:label="app_b2b_teste"
+        android:label="ShopNote"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:enableOnBackInvokedCallback="true">
@@ -35,6 +46,25 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Receivers do flutter_local_notifications: sem eles as
+             notificações AGENDADAS (lembretes) não disparam, e os botões
+             "Concluir"/"Adiar" da notificação não funcionam. -->
+        <receiver
+            android:exported="false"
+            android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver" />
+        <receiver
+            android:exported="false"
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+        <receiver
+            android:exported="false"
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+            </intent-filter>
+        </receiver>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
@@ -55,6 +85,11 @@
              do aparelho (Android 11+ passou a exigir declarar isso). -->
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE"/>
+        </intent>
+        <!-- Abrir o WhatsApp/navegador para compartilhar listas. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
         </intent>
     </queries>
 </manifest>

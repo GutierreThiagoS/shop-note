@@ -1,4 +1,4 @@
-import 'package:app_b2b_teste/app.dart';
+import 'package:shopnote/app.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

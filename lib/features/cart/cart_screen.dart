@@ -3,11 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_top_bar.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../domain/entities/cart_item.dart';
 import '../../providers/providers.dart';
+import '../auth/auth_controller.dart';
 import '../catalog/widgets/product_avatar.dart';
+import '../lists/widgets/list_ui.dart' show showShareCartSheet;
 import 'providers/cart_providers.dart';
 
 class CartScreen extends ConsumerWidget {
@@ -27,10 +30,20 @@ class CartScreen extends ConsumerWidget {
         await confirmAndExitApp(context);
       },
       child: Scaffold(
-        backgroundColor: Colors.grey.shade100,
         appBar: AppTopBar(
           title: 'Carrinho',
           actions: [
+            if (currentItems.isNotEmpty)
+              IconButton(
+                tooltip: 'Compartilhar carrinho',
+                icon: const Icon(Icons.share_outlined),
+                onPressed: () => showShareCartSheet(
+                  context,
+                  ref,
+                  currentItems,
+                  ownerName: ref.read(authControllerProvider).user?.firstName,
+                ),
+              ),
             IconButton(
               tooltip: 'Pedidos finalizados',
               icon: const Icon(Icons.receipt_long_outlined),
@@ -74,13 +87,13 @@ class CartScreen extends ConsumerWidget {
                         width: 96,
                         height: 96,
                         decoration: BoxDecoration(
-                          color: Colors.indigo.shade50,
+                          color: context.cs.primaryContainer,
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
                           Icons.shopping_cart_outlined,
                           size: 44,
-                          color: Colors.indigo.shade300,
+                          color: context.cs.onPrimaryContainer,
                         ),
                       ),
                       const SizedBox(height: 20),
@@ -94,7 +107,7 @@ class CartScreen extends ConsumerWidget {
                         'Adicione produtos pelo catálogo para vê-los '
                         'listados aqui.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.grey.shade600),
+                        style: TextStyle(color: context.appColors.muted),
                       ),
                     ],
                   ),
@@ -113,13 +126,13 @@ class CartScreen extends ConsumerWidget {
                         vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.indigo.shade50,
+                        color: context.cs.primaryContainer,
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
                         '$itemCount ${itemCount == 1 ? 'item' : 'itens'}',
-                        style: const TextStyle(
-                          color: Colors.indigo,
+                        style: TextStyle(
+                          color: context.cs.onPrimaryContainer,
                           fontWeight: FontWeight.bold,
                           fontSize: 12,
                         ),
@@ -129,13 +142,13 @@ class CartScreen extends ConsumerWidget {
                     Icon(
                       Icons.swipe_left_outlined,
                       size: 14,
-                      color: Colors.grey.shade400,
+                      color: context.appColors.muted,
                     ),
                     const SizedBox(width: 4),
                     Text(
                       'Arraste para remover',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Colors.grey.shade500,
+                        color: context.appColors.muted,
                       ),
                     ),
                   ],
@@ -153,7 +166,7 @@ class CartScreen extends ConsumerWidget {
           child: Container(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.appColors.card,
               borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(24),
                 topRight: Radius.circular(24),
@@ -174,16 +187,16 @@ class CartScreen extends ConsumerWidget {
                     Text(
                       'Total do pedido',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Colors.grey.shade600,
+                        color: context.appColors.muted,
                       ),
                     ),
                     const Spacer(),
                     Text(
                       priceFormat.format(total),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 24,
-                        color: Colors.indigo,
+                        color: context.cs.primary,
                       ),
                     ),
                   ],
@@ -250,18 +263,19 @@ class _CartItemTile extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 24),
         alignment: Alignment.centerRight,
         decoration: BoxDecoration(
-          color: Colors.red.shade400,
+          color: context.cs.error,
           borderRadius: BorderRadius.circular(18),
         ),
-        child: const Icon(Icons.delete_outline, color: Colors.white),
+        child: Icon(Icons.delete_outline, color: context.cs.onError),
       ),
       onDismissed: (_) =>
           ref.read(cartRepositoryProvider).removeItem(item.product.id),
       child: Container(
         margin: const EdgeInsets.only(bottom: 12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.appColors.card,
           borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: context.appColors.cardBorder),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.04),
@@ -301,9 +315,9 @@ class _CartItemTile extends ConsumerWidget {
                       const SizedBox(width: 8),
                       Text(
                         priceFormat.format(subtotal),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          color: Colors.indigo,
+                          color: context.cs.primary,
                         ),
                       ),
                     ],
@@ -314,7 +328,9 @@ class _CartItemTile extends ConsumerWidget {
                     '${item.product.unit}',
                     style: Theme.of(
                       context,
-                    ).textTheme.bodySmall?.copyWith(color: Colors.grey.shade600),
+                    ).textTheme.bodySmall?.copyWith(
+                      color: context.appColors.muted,
+                    ),
                   ),
                   const SizedBox(height: 10),
                   _CartQuantityStepper(
@@ -351,7 +367,7 @@ class _CartQuantityStepper extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.indigo.shade50,
+        color: context.cs.primaryContainer,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
@@ -363,7 +379,10 @@ class _CartQuantityStepper extends StatelessWidget {
             child: Text(
               '$quantity',
               textAlign: TextAlign.center,
-              style: const TextStyle(fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: context.cs.onPrimaryContainer,
+              ),
             ),
           ),
           _CartStepperButton(icon: Icons.add, onPressed: onAdd),
@@ -388,7 +407,11 @@ class _CartStepperButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         child: Padding(
           padding: const EdgeInsets.all(7),
-          child: Icon(icon, size: 16, color: Colors.indigo),
+          child: Icon(
+            icon,
+            size: 16,
+            color: context.cs.onPrimaryContainer,
+          ),
         ),
       ),
     );
