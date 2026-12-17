@@ -41,11 +41,89 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
+        </activity>
+        <!-- ÍCONES DO APP (escolhidos em Perfil > Aparência > Ícone do app).
+             Cada "activity-alias" é uma entrada do app na tela inicial com um
+             ícone diferente; o MainActivity.kt deixa só uma delas ativa.
+             A primeira (IconA) é a padrão. -->
+        <!-- A · Sacola + check (padrão) -->
+        <activity-alias
+            android:name=".IconA"
+            android:targetActivity=".MainActivity"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="ShopNote">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <!-- B · Carrinho com lista -->
+        <activity-alias
+            android:name=".IconB"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_b"
+            android:label="ShopNote">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <!-- C · Bloco de notas -->
+        <activity-alias
+            android:name=".IconC"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_c"
+            android:label="ShopNote">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <!-- D · Etiqueta de preço -->
+        <activity-alias
+            android:name=".IconD"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_d"
+            android:label="ShopNote">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <!-- E · Sacola de mercado -->
+        <activity-alias
+            android:name=".IconE"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_e"
+            android:label="ShopNote">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <!-- F · Monograma S -->
+        <activity-alias
+            android:name=".IconF"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_f"
+            android:label="ShopNote">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
         <!-- Receivers do flutter_local_notifications: sem eles as
              notificações AGENDADAS (lembretes) não disparam, e os botões
              "Concluir"/"Adiar" da notificação não funcionam. -->

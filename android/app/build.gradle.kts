@@ -56,3 +56,46 @@ dependencies {
 flutter {
     source = "../.."
 }
+
+// ---------------------------------------------------------------------------
+// APK com nome amigável
+//
+// Depois de cada build, copia o APK para:
+//   build/app/outputs/shopnote-apk/app-shop-note-<versão>-<debug|release>.apk
+// Ex.: app-shop-note-1-0-0-debug.apk
+//
+// A versão vem do pubspec.yaml ("version: 1.0.0+1" -> 1-0-0). O APK
+// original (app-debug.apk) continua sendo gerado, porque o `flutter run`
+// depende do nome padrão.
+// ---------------------------------------------------------------------------
+afterEvaluate {
+    val appName = "app-shop-note"
+    val versionName = extensions
+        .getByType(com.android.build.api.dsl.ApplicationExtension::class.java)
+        .defaultConfig.versionName ?: "0.0.0"
+    val version = versionName.replace('.', '-')
+
+    listOf("debug", "release", "profile").forEach { buildType ->
+        val taskName = "assemble" + buildType.replaceFirstChar { it.uppercase() }
+        tasks.findByName(taskName)?.doLast {
+            val outDir = layout.buildDirectory.dir("outputs/shopnote-apk").get().asFile
+            outDir.mkdirs()
+            val sourceDirs = listOf(
+                layout.buildDirectory.dir("outputs/apk/$buildType").get().asFile,
+                layout.buildDirectory.dir("outputs/flutter-apk").get().asFile,
+            )
+            sourceDirs
+                .flatMap { dir -> dir.listFiles()?.toList() ?: emptyList() }
+                .filter { it.name.endsWith("-$buildType.apk") }
+                .forEach { apk ->
+                    // "app-arm64-v8a-release.apk" -> "-arm64-v8a" (split por ABI)
+                    val abi = apk.name
+                        .removePrefix("app")
+                        .removeSuffix("-$buildType.apk")
+                    val target = File(outDir, "$appName-$version$abi-$buildType.apk")
+                    apk.copyTo(target, overwrite = true)
+                    println("APK ShopNote: ${target.absolutePath}")
+                }
+        }
+    }
+}

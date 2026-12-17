@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícone alternativo "E · Sacola de mercado" do ShopNote (escolhido em Aparência). -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@mipmap/ic_launcher_e_bg" />
+    <foreground android:drawable="@mipmap/ic_launcher_e_fg" />
+</adaptive-icon>

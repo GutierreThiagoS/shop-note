@@ -1,7 +1,7 @@
 name: shopnote
 description: "ShopNote — listas de compras, catálogo, carrinho, agenda/lembretes e sincronização em segundo plano. Dados mockados por padrão, com camada de serviço real já pronta para ser ligada."
 publish_to: "none"
-version: 0.1.0+1
+version: 1.0.0+1
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
@@ -76,5 +76,7 @@ flutter:
   uses-material-design: true
 
   assets:
+    # Prévias dos ícones do app (tela Aparência).
+    - assets/app_icons/
     - assets/mock/categories.json
     - assets/mock/products.json

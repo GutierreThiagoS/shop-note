@@ -82,13 +82,11 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                   onPressed: _handleBackPressed,
                 )
               : null,
-          actions: [
-            IconButton(
-              tooltip: 'Novo produto',
-              icon: const Icon(Icons.add_box_outlined),
-              onPressed: () => context.push('/catalog/add'),
-            ),
-          ],
+        ),
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: () => context.push('/catalog/add'),
+          icon: const Icon(Icons.add),
+          label: const Text('Novo produto'),
         ),
         body: Column(
           children: [
@@ -160,7 +158,8 @@ class _CategoryListView extends ConsumerWidget {
           return const _EmptyState(message: 'Nenhuma categoria de produtos.');
         }
         return GridView.builder(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          // Espaço embaixo para o botão "Novo produto" não cobrir os cards.
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 2,
             mainAxisSpacing: 10,
@@ -243,7 +242,7 @@ class _ProductListView extends ConsumerWidget {
           return const _EmptyState(message: 'Nenhum produto encontrado.');
         }
         return ListView.builder(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
           itemCount: items.length,
           itemBuilder: (context, index) {
             final product = items[index];

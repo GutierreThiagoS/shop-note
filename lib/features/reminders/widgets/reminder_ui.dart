@@ -139,6 +139,9 @@ Future<void> startNewReminder(
       kind ??
       await showModalBottomSheet<ReminderKind>(
         context: context,
+        // Deixa a janela crescer até a altura que precisar (antes ela era
+        // limitada a ~metade da tela e o último item "estourava").
+        isScrollControlled: true,
         showDragHandle: true,
         builder: (context) => const _KindPickerSheet(),
       );
@@ -160,7 +163,7 @@ class _KindPickerSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,

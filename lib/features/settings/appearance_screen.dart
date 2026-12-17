@@ -5,6 +5,8 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_palettes.dart';
 import '../../core/theme/theme_controller.dart';
 import '../../core/widgets/app_top_bar.dart';
+import '../../core/widgets/confirm_dialog.dart';
+import '../../services/app_icon/app_icon_service.dart';
 
 /// Tela para escolher a cor principal do app e o modo claro/escuro.
 /// A escolha é aplicada na hora e fica salva no aparelho.
@@ -42,6 +44,11 @@ class AppearanceScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 24),
+          if (AppIconService().isSupported) ...[
+            _SectionTitle('Ícone do app'),
+            const _AppIconPicker(),
+            const SizedBox(height: 24),
+          ],
           _SectionTitle('Tema'),
           SizedBox(
             width: double.infinity,
@@ -190,6 +197,120 @@ class _PaletteOption extends StatelessWidget {
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Escolha do ícone do app na tela inicial do celular (Android).
+class _AppIconPicker extends StatefulWidget {
+  const _AppIconPicker();
+
+  @override
+  State<_AppIconPicker> createState() => _AppIconPickerState();
+}
+
+class _AppIconPickerState extends State<_AppIconPicker> {
+  final _service = AppIconService();
+  String? _current;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _service.currentIcon().then((id) {
+      if (mounted) setState(() => _current = id);
+    });
+  }
+
+  Future<void> _choose(AppIconOption option) async {
+    if (_busy || option.id == _current) return;
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Trocar o ícone do app?',
+      message:
+          'O ShopNote vai aparecer com o ícone "${option.name}" na tela '
+          'inicial. Pode levar alguns segundos para atualizar, e em alguns '
+          'celulares o atalho antigo some da tela inicial — é só adicionar '
+          'de novo pela gaveta de apps.',
+      confirmLabel: 'Trocar',
+    );
+    if (!ok || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await _service.setIcon(option.id);
+      if (!mounted) return;
+      setState(() => _current = option.id);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Ícone alterado para "${option.name}".')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Não foi possível trocar o ícone: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = context.cs;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Wrap(
+          spacing: 12,
+          runSpacing: 16,
+          children: [
+            for (final option in kAppIconOptions)
+              InkWell(
+                onTap: () => _choose(option),
+                borderRadius: BorderRadius.circular(16),
+                child: SizedBox(
+                  width: 76,
+                  child: Column(
+                    children: [
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: _current == option.id
+                                ? cs.primary
+                                : Colors.transparent,
+                            width: 2.5,
+                          ),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: Image.asset(
+                            option.asset,
+                            width: 56,
+                            height: 56,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        option.name,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: _current == option.id
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
           ],
         ),
       ),
